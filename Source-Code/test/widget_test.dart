@@ -15,7 +15,7 @@ SpeakoraStore _signedInStore() {
 }
 
 void main() {
-  testWidgets('Login screen renders email, password, and login button',
+  testWidgets('Login screen renders email, password, login button, and register link',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -31,9 +31,9 @@ void main() {
     expect(find.text('Create Account'), findsOneWidget);
   });
 
-  testWidgets('Login validation flags empty, invalid email, and short password',
+  testWidgets('Register screen validates name, email, password, and confirm password',
       (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(412, 960);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -41,21 +41,27 @@ void main() {
     await tester.pumpWidget(SpeakoraApp(store: store));
     await tester.pump();
 
-    await tester.tap(find.text('Login'));
+    await tester.tap(find.text('Register').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Full Name'), findsOneWidget);
+    expect(find.text('Confirm Password'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Register').last);
+    await tester.tap(find.text('Register').last);
     await tester.pump();
 
+    expect(find.text('Please enter your full name.'), findsOneWidget);
     expect(find.text('Please enter your email address.'), findsOneWidget);
-    expect(find.text('Please enter your password.'), findsOneWidget);
+    expect(find.text('Please create a password.'), findsOneWidget);
+    expect(find.text('Please confirm your password.'), findsOneWidget);
 
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'invalid-email',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      '123',
-    );
-    await tester.tap(find.text('Login'));
+    await tester.enterText(find.byType(TextFormField).at(0), 'Deepika');
+    await tester.enterText(find.byType(TextFormField).at(1), 'bad-email');
+    await tester.enterText(find.byType(TextFormField).at(2), 'abcdefg');
+    await tester.enterText(find.byType(TextFormField).at(3), 'different1');
+    await tester.tap(find.text('Register').last);
     await tester.pump();
 
     expect(
@@ -63,14 +69,15 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('Password must be at least 6 characters.'),
+      find.text('Password must be at least 8 characters.'),
       findsOneWidget,
     );
+    expect(find.text('Passwords do not match.'), findsOneWidget);
   });
 
-  testWidgets('Wrong password shows error; demo login opens SPEAKORA home',
+  testWidgets('Valid registration creates account and opens personalized home',
       (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(412, 960);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -78,34 +85,26 @@ void main() {
     await tester.pumpWidget(SpeakoraApp(store: store));
     await tester.pump();
 
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      SpeakoraStore.demoEmail,
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'WrongPass99',
-    );
-    await tester.tap(find.text('Login'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Register').first);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
-    expect(
-      find.text('Incorrect password. Please check your password and try again.'),
-      findsOneWidget,
-    );
-    expect(store.isSignedIn, isFalse);
-
+    await tester.enterText(find.byType(TextFormField).at(0), 'Deepika Priya');
     await tester.enterText(
       find.byType(TextFormField).at(1),
-      SpeakoraStore.demoPassword,
+      'deepika@example.com',
     );
-    await tester.tap(find.text('Login'));
+    await tester.enterText(find.byType(TextFormField).at(2), 'Speakora123');
+    await tester.enterText(find.byType(TextFormField).at(3), 'Speakora123');
+
+    await tester.ensureVisible(find.text('Register').last);
+    await tester.tap(find.text('Register').last);
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(store.isSignedIn, isTrue);
-    expect(find.text('Welcome back, Alex!'), findsOneWidget);
+    expect(store.currentUser?.email, 'deepika@example.com');
+    expect(find.text('Welcome back, Deepika!'), findsOneWidget);
     expect(find.text(AppConstants.tagline), findsOneWidget);
   });
 
