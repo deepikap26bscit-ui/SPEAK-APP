@@ -46,6 +46,8 @@ class SpeakoraStore extends ChangeNotifier {
   int _quizBestScore = 0;
   int _quizAttempts = 0;
   int _quizTotalCorrect = 0;
+  int _mcqBestPercent = 0;
+  int _mcqAttempts = 0;
   bool _loaded = false;
 
   ThemeMode get themeMode => _themeMode;
@@ -55,6 +57,8 @@ class SpeakoraStore extends ChangeNotifier {
   int get quizBestScore => _quizBestScore;
   int get quizAttempts => _quizAttempts;
   int get quizTotalCorrect => _quizTotalCorrect;
+  int get mcqBestPercent => _mcqBestPercent;
+  int get mcqAttempts => _mcqAttempts;
   bool get rememberMe => _rememberMe;
 
   UserAccount? get currentUser {
@@ -421,6 +425,8 @@ class SpeakoraStore extends ChangeNotifier {
       _quizBestScore = (data['quizBestScore'] as int?) ?? 0;
       _quizAttempts = (data['quizAttempts'] as int?) ?? 0;
       _quizTotalCorrect = (data['quizTotalCorrect'] as int?) ?? 0;
+      _mcqBestPercent = (data['mcqBestPercent'] as int?) ?? 0;
+      _mcqAttempts = (data['mcqAttempts'] as int?) ?? 0;
 
       final rawBookmarks = data['bookmarkedIds'] as List<dynamic>?;
       if (rawBookmarks != null) {
@@ -596,6 +602,8 @@ class SpeakoraStore extends ChangeNotifier {
       'quizBestScore': _quizBestScore,
       'quizAttempts': _quizAttempts,
       'quizTotalCorrect': _quizTotalCorrect,
+      'mcqBestPercent': _mcqBestPercent,
+      'mcqAttempts': _mcqAttempts,
       'rememberMe': _rememberMe,
       'currentUserEmail': _rememberMe ? _currentUserEmail : null,
       'accounts': _accounts.map((a) => a.toJson()).toList(),
@@ -800,6 +808,17 @@ class SpeakoraStore extends ChangeNotifier {
     _quizTotalCorrect += score;
     if (score > _quizBestScore) {
       _quizBestScore = score;
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void recordMcqResult({required int correct, required int total}) {
+    _mcqAttempts++;
+    _quizTotalCorrect += correct;
+    final percent = total <= 0 ? 0 : ((correct / total) * 100).round();
+    if (percent > _mcqBestPercent) {
+      _mcqBestPercent = percent;
     }
     notifyListeners();
     _persist();

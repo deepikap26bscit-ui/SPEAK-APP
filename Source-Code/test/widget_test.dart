@@ -6,6 +6,7 @@ import 'package:speakora/data/alphabet_data.dart';
 import 'package:speakora/data/daily_sentences_data.dart';
 import 'package:speakora/data/grammar_data.dart';
 import 'package:speakora/data/listening_data.dart';
+import 'package:speakora/data/mcq_quiz_data.dart';
 import 'package:speakora/data/pronunciation_words_data.dart';
 import 'package:speakora/data/speaking_sentences_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
@@ -14,6 +15,7 @@ import 'package:speakora/providers/speakora_store.dart';
 import 'package:speakora/screens/daily_sentences_screen.dart';
 import 'package:speakora/screens/grammar_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
+import 'package:speakora/screens/mcq_quiz_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
 import 'package:speakora/screens/speaking_practice_screen.dart';
 
@@ -572,5 +574,57 @@ void main() {
 
     expect(store.isDailySentenceLearned('ds_01'), isTrue);
     expect(find.text('1 of 20 sentences practiced'), findsOneWidget);
+  });
+
+  test('MCQ quiz dataset covers 8 vocabulary and 8 pronunciation questions',
+      () {
+    expect(mcqQuestions.length, 16);
+    expect(questionsForTopic(McqTopic.vocabulary).length, 8);
+    expect(questionsForTopic(McqTopic.pronunciation).length, 8);
+    expect(questionsForTopic(McqTopic.all).length, 10);
+    for (final q in mcqQuestions) {
+      expect(q.options.length, 4);
+      expect(q.correctIndex, inInclusiveRange(0, 3));
+      expect(q.explanation.isNotEmpty, isTrue);
+    }
+  });
+
+  testWidgets('MCQ Quiz answer buttons score properly and show Final Score',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(
+          home: McqQuizScreen(initialTopic: McqTopic.vocabulary),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final questions = questionsForTopic(McqTopic.vocabulary);
+    for (var i = 0; i < questions.length; i++) {
+      final q = questions[i];
+      await tester.ensureVisible(find.text(q.options[q.correctIndex]));
+      await tester.tap(find.text(q.options[q.correctIndex]));
+      await tester.pump();
+
+      final nextLabel =
+          i + 1 >= questions.length ? 'See Final Score' : 'Next Question';
+      await tester.ensureVisible(find.text(nextLabel));
+      await tester.tap(find.text(nextLabel));
+      await tester.pump();
+    }
+
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('8 / 8'), findsOneWidget);
+    expect(find.text('Outstanding Score!'), findsOneWidget);
+    expect(find.text('Answer Review'), findsOneWidget);
+    expect(store.mcqBestPercent, 100);
+    expect(store.mcqAttempts, 1);
   });
 }

@@ -25,6 +25,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenSpeaking,
     required this.onOpenGrammar,
     required this.onOpenDailySentences,
+    required this.onOpenMcqQuiz,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -42,6 +43,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenSpeaking;
   final VoidCallback onOpenGrammar;
   final VoidCallback onOpenDailySentences;
+  final VoidCallback onOpenMcqQuiz;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -326,6 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onOpenSpeaking: widget.onOpenSpeaking,
                     onOpenGrammar: widget.onOpenGrammar,
                     onOpenDailySentences: widget.onOpenDailySentences,
+                    onOpenMcqQuiz: widget.onOpenMcqQuiz,
                     onOpenLibrary: () => widget.onSelectCategory(null),
                     onOpenPairs: () => widget.onGoToPracticeTab(0),
                     onOpenQuiz: () => widget.onGoToPracticeTab(1),
@@ -460,6 +463,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: widget.onOpenDailySentences,
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  _McqQuizFeatureCard(
+                    bestPercent: store.mcqBestPercent,
+                    attempts: store.mcqAttempts,
+                    onTap: widget.onOpenMcqQuiz,
+                  ),
                   const SizedBox(height: 20),
 
                   // ── Momentum Stats (2x2 on narrow phones, 4-across on wide) ──
@@ -1998,6 +2007,133 @@ class _DailySentencesFeatureCard extends StatelessWidget {
   }
 }
 
+class _McqQuizFeatureCard extends StatelessWidget {
+  const _McqQuizFeatureCard({
+    required this.bestPercent,
+    required this.attempts,
+    required this.onTap,
+  });
+
+  final int bestPercent;
+  final int attempts;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: AppColors.indigo.withValues(alpha: isDark ? 0.45 : 0.25),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? <Color>[
+                      const Color(0xFF1E2250),
+                      const Color(0xFF421E34),
+                    ]
+                  : <Color>[
+                      const Color(0xFFEEEDFF),
+                      const Color(0xFFFFEDF2),
+                    ],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.indigo, AppColors.rose],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.quiz_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Vocabulary & Pronunciation Quiz',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.indigo.withValues(
+                              alpha: isDark ? 0.35 : 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            attempts == 0 ? '16 Qs' : 'Best $bestPercent%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? const Color(0xFFB5B7FF)
+                                  : AppColors.indigo,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Multiple-choice questions with instant answers, audio & final score.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const CircleAvatar(
+                radius: 19,
+                backgroundColor: AppColors.rose,
+                foregroundColor: Colors.white,
+                child: Icon(Icons.play_arrow_rounded, size: 22),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickNavMenu extends StatelessWidget {
   const _QuickNavMenu({
     required this.onOpenAlphabet,
@@ -2007,6 +2143,7 @@ class _QuickNavMenu extends StatelessWidget {
     required this.onOpenSpeaking,
     required this.onOpenGrammar,
     required this.onOpenDailySentences,
+    required this.onOpenMcqQuiz,
     required this.onOpenLibrary,
     required this.onOpenPairs,
     required this.onOpenQuiz,
@@ -2022,6 +2159,7 @@ class _QuickNavMenu extends StatelessWidget {
   final VoidCallback onOpenSpeaking;
   final VoidCallback onOpenGrammar;
   final VoidCallback onOpenDailySentences;
+  final VoidCallback onOpenMcqQuiz;
   final VoidCallback onOpenLibrary;
   final VoidCallback onOpenPairs;
   final VoidCallback onOpenQuiz;
@@ -2037,6 +2175,12 @@ class _QuickNavMenu extends StatelessWidget {
       Color color,
       VoidCallback onTap,
     })>[
+      (
+        icon: Icons.quiz_rounded,
+        label: 'MCQ Quiz',
+        color: AppColors.rose,
+        onTap: onOpenMcqQuiz,
+      ),
       (
         icon: Icons.sort_by_alpha_rounded,
         label: 'A–Z Audio',
