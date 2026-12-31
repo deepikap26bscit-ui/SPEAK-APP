@@ -1403,10 +1403,26 @@ class SpeakoraStore extends ChangeNotifier {
     _confidenceByResource.clear();
     _notesByResource.clear();
     _sessions.clear();
+    _quizHistory.clear();
+    _learnedLetters.clear();
+    _learnedVocabIds.clear();
+    _bookmarkedVocabIds.clear();
+    _learnedPronunciationIds.clear();
+    _bookmarkedPronunciationIds.clear();
+    _learnedDailyWordIds.clear();
+    _bookmarkedDailyWordIds.clear();
+    _completedListeningIds.clear();
+    _speakingBestScores.clear();
+    _completedGrammarIds.clear();
+    _learnedDailySentenceIds.clear();
+    _bookmarkedDailySentenceIds.clear();
+    _completedActivityIds.clear();
     _lastResourceId = null;
     _quizBestScore = 0;
     _quizAttempts = 0;
     _quizTotalCorrect = 0;
+    _mcqBestPercent = 0;
+    _mcqAttempts = 0;
     notifyListeners();
     await _persist();
   }

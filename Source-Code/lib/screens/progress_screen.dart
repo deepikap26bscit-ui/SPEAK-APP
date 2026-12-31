@@ -57,7 +57,7 @@ class ProgressScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Reset Practice Progress?'),
         content: const Text(
-          'This clears your session history, bookmarks, practiced words, and personal notes. Curated and custom resources remain safely in your library.',
+          'This clears all completed lessons, quiz scores, session history, bookmarks, practiced words, and personal notes. Your account and custom resources remain safely saved.',
         ),
         actions: [
           TextButton(
@@ -1108,11 +1108,11 @@ class ProgressScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Stress Quiz Record',
+                              'Practice Progress',
                               style: Theme.of(context).textTheme.labelLarge,
                             ),
                             Text(
-                              'Best ${store.quizBestScore}/6 · ${store.quizAttempts} attempts',
+                              '${store.completedLearningUnits}/${SpeakoraStore.totalLearningUnits} lessons · Stress ${store.quizBestScore}/6 · MCQ ${store.mcqBestPercent}%',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],

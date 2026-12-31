@@ -1041,4 +1041,62 @@ void main() {
     expect(store.largeText, isFalse);
     expect(store.activeRemindersCount, 0);
   });
+
+  testWidgets('Compact 360px home header, drawer links, and full resetProgress',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    store.toggleLetterLearned('A');
+    store.markVocabLearned(vocabularyEntries.first.id);
+    store.toggleVocabBookmark(vocabularyEntries.first.id);
+    store.markPronunciationLearned(pronunciationWordEntries.first.id);
+    store.togglePronunciationBookmark(pronunciationWordEntries.first.id);
+    store.markDailyWordLearned(dailyWordEntries.first.id);
+    store.toggleDailyWordBookmark(dailyWordEntries.first.id);
+    store.markListeningCompleted(listeningTracks.first.id);
+    store.recordSpeakingScore(speakingSentences.first.id, 92);
+    store.markGrammarCompleted(grammarLessons.first.id);
+    store.markDailySentenceLearned(dailySentenceEntries.first.id);
+    store.toggleDailySentenceBookmark(dailySentenceEntries.first.id);
+    store.markActivityCompleted('act_sentence');
+    store.recordMcqResult(correct: 14, total: 16, label: 'Mixed');
+    expect(store.completedLearningUnits, greaterThan(0));
+    expect(store.totalFavouritesCount, greaterThan(0));
+    expect(store.mcqAttempts, 1);
+
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Drawer opens cleanly and links to Notifications & Settings
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Notifications & Reminders'), findsOneWidget);
+    expect(find.text('Settings (Sound & Theme)'), findsOneWidget);
+
+    await tester.tap(find.text('Settings (Sound & Theme)'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Sound & Audio'), findsOneWidget);
+    expect(find.text('Theme & Appearance'), findsOneWidget);
+
+    // Pop back to Home
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Reset clears ALL progress & favourites while preserving signed-in account
+    await store.resetProgress();
+    expect(store.isSignedIn, isTrue);
+    expect(store.completedLearningUnits, 0);
+    expect(store.totalFavouritesCount, 0);
+    expect(store.mcqAttempts, 0);
+    expect(store.mcqBestPercent, 0);
+    expect(store.recentQuizScores, isEmpty);
+    expect(store.practicedSpeakingCount, 0);
+  });
 }

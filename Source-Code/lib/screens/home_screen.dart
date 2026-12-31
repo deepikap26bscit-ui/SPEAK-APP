@@ -214,19 +214,24 @@ class _HomeScreenState extends State<HomeScreen> {
                             icon: const Icon(Icons.menu_rounded, size: 22),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: isCompact ? 8 : 10),
                       ],
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: GestureDetector(
                             onTap: () => _showBrandSheet(context),
-                            child: SpeakoraLogo(
-                              size: isCompact ? 34 : 38,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: SpeakoraLogo(
+                                size: isCompact ? 32 : 38,
+                              ),
                             ),
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       if (widget.onOpenNotifications != null) ...[
                         Tooltip(
                           message: store.activeRemindersCount > 0
@@ -274,21 +279,23 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                       ],
-                      Tooltip(
-                        message: _themeLabel(store.themeMode),
-                        child: IconButton.filledTonal(
-                          onPressed: store.cycleThemeMode,
-                          style: IconButton.styleFrom(
-                            backgroundColor: colors.surface,
-                            foregroundColor: colors.onSurface,
-                            side: BorderSide(color: colors.outlineVariant),
+                      if (width >= 480) ...[
+                        Tooltip(
+                          message: _themeLabel(store.themeMode),
+                          child: IconButton.filledTonal(
+                            onPressed: store.cycleThemeMode,
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.surface,
+                              foregroundColor: colors.onSurface,
+                              side: BorderSide(color: colors.outlineVariant),
+                            ),
+                            icon: Icon(_themeIcon(store.themeMode), size: 20),
                           ),
-                          icon: Icon(_themeIcon(store.themeMode), size: 20),
                         ),
-                      ),
-                      const SizedBox(width: 8),
+                        const SizedBox(width: 6),
+                      ],
                       if (widget.onOpenSettings != null) ...[
                         Tooltip(
                           message: 'Settings (Sound, Alerts & Theme)',
@@ -302,20 +309,21 @@ class _HomeScreenState extends State<HomeScreen> {
                             icon: const Icon(Icons.settings_outlined, size: 20),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        if (width >= 480) const SizedBox(width: 6),
                       ],
-                      Tooltip(
-                        message: 'About SPEAKORA',
-                        child: IconButton.filledTonal(
-                          onPressed: () => _showBrandSheet(context),
-                          style: IconButton.styleFrom(
-                            backgroundColor: colors.surface,
-                            foregroundColor: colors.primary,
-                            side: BorderSide(color: colors.outlineVariant),
+                      if (width >= 480)
+                        Tooltip(
+                          message: 'About SPEAKORA',
+                          child: IconButton.filledTonal(
+                            onPressed: () => _showBrandSheet(context),
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.surface,
+                              foregroundColor: colors.primary,
+                              side: BorderSide(color: colors.outlineVariant),
+                            ),
+                            icon: const Icon(Icons.info_outline_rounded, size: 20),
                           ),
-                          icon: const Icon(Icons.info_outline_rounded, size: 20),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 18),

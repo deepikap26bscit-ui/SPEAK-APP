@@ -167,7 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Reset Practice Progress?'),
         content: const Text(
-          'This clears your session history, bookmarks, practiced words, and notes. Curated lessons remain in your library.',
+          'This clears all completed lessons, quiz scores, session history, bookmarks, practiced words, and notes. Your account and custom lessons remain saved.',
         ),
         actions: [
           TextButton(
