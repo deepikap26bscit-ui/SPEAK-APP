@@ -256,18 +256,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // ── Quick Search Bar ──
+                  // ── Quick Search Bar (searches all words, letters & guides) ──
                   TextField(
                     controller: _searchCtrl,
                     textInputAction: TextInputAction.search,
                     onSubmitted: _submitSearch,
                     decoration: InputDecoration(
-                      hintText: 'Search sounds, IPA symbols, or words...',
+                      hintText: 'Search English words, IPA, or pronunciation...',
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: IconButton.filledTonal(
-                          tooltip: 'Search library',
+                          tooltip: 'Search words & pronunciation',
                           onPressed: _submitSearch,
                           style: IconButton.styleFrom(
                             backgroundColor: colors.primaryContainer,

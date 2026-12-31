@@ -12,6 +12,7 @@ import 'screens/login_screen.dart';
 import 'screens/practice_hub_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
+import 'screens/search_screen.dart';
 import 'screens/word_of_the_day_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/speakora_logo.dart';
@@ -100,8 +101,6 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
   int _selectedIndex = 0;
   ResourceCategory? _libraryCategory;
   int _libraryCategoryRevision = 0;
-  String _librarySearchQuery = '';
-  int _librarySearchRevision = 0;
   int _practiceSubTab = 0;
   int _practiceSubTabRevision = 0;
 
@@ -172,6 +171,14 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openSearch([String initialQuery = '']) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchScreen(initialQuery: initialQuery),
+      ),
+    );
+  }
+
   void _selectTab(int index) {
     setState(() => _selectedIndex = index);
   }
@@ -180,14 +187,6 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     setState(() {
       _libraryCategory = category;
       _libraryCategoryRevision++;
-      _selectedIndex = 1;
-    });
-  }
-
-  void _goToLibrarySearch(String query) {
-    setState(() {
-      _librarySearchQuery = query.trim();
-      _librarySearchRevision++;
       _selectedIndex = 1;
     });
   }
@@ -229,7 +228,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
-            onSearchLibrary: _goToLibrarySearch,
+            onSearchLibrary: _openSearch,
             onOpenMenu: useRail ? null : _openMenuDrawer,
             isActive: _selectedIndex == 0,
           ),
@@ -237,8 +236,6 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenResource: _openResource,
             initialCategory: _libraryCategory,
             categoryRevision: _libraryCategoryRevision,
-            initialSearchQuery: _librarySearchQuery,
-            searchRevision: _librarySearchRevision,
           ),
           PracticeHubScreen(
             onOpenResource: _openResource,
@@ -285,6 +282,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                   onOpenWordOfTheDay: () {
                     Navigator.of(context).pop();
                     _openWordOfTheDay();
+                  },
+                  onOpenSearch: () {
+                    Navigator.of(context).pop();
+                    _openSearch();
                   },
                   onCycleTheme: store.cycleThemeMode,
                   onSignOut: _logoutAndRedirect,
@@ -407,6 +408,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onOpenVocabulary,
     required this.onOpenPronunciation,
     required this.onOpenWordOfTheDay,
+    required this.onOpenSearch,
     required this.onCycleTheme,
     required this.onSignOut,
     required this.themeMode,
@@ -419,6 +421,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final VoidCallback onOpenVocabulary;
   final VoidCallback onOpenPronunciation;
   final VoidCallback onOpenWordOfTheDay;
+  final VoidCallback onOpenSearch;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
   final ThemeMode themeMode;
@@ -543,6 +546,12 @@ class _SpeakoraDrawer extends StatelessWidget {
               label: 'Home',
               selected: selectedIndex == 0,
               onTap: () => onSelectTab(0),
+            ),
+            _DrawerNavTile(
+              icon: Icons.search_rounded,
+              label: 'Search Words & Sounds',
+              selected: false,
+              onTap: onOpenSearch,
             ),
             _DrawerNavTile(
               icon: Icons.auto_awesome_rounded,

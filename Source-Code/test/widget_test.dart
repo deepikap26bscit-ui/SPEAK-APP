@@ -7,6 +7,7 @@ import 'package:speakora/data/pronunciation_words_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
+import 'package:speakora/screens/search_screen.dart';
 
 SpeakoraStore _signedInStore() {
   final store = SpeakoraStore();
@@ -356,5 +357,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(store.isDailyWordLearned(today.id), isTrue);
+  });
+
+  testWidgets('Search screen returns relevant English word and IPA results',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(
+          home: SearchScreen(initialQuery: 'Wednesday'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Search Words & Sounds'), findsOneWidget);
+    expect(find.text('Wednesday'), findsWidgets);
+    expect(find.textContaining('WENZ-day'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '/θ/');
+    await tester.pump();
+
+    expect(find.textContaining('Voiceless & Voiced TH'), findsOneWidget);
   });
 }
