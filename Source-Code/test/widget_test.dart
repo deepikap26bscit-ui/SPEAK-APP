@@ -15,6 +15,7 @@ import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
 import 'package:speakora/screens/beginner_activities_screen.dart';
 import 'package:speakora/screens/daily_sentences_screen.dart';
+import 'package:speakora/screens/favourites_screen.dart';
 import 'package:speakora/screens/grammar_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/mcq_quiz_screen.dart';
@@ -675,5 +676,44 @@ void main() {
     await tester.tap(find.text('Vowel'));
     await tester.pump();
     expect(find.textContaining('Correct!'), findsOneWidget);
+  });
+
+  testWidgets('Favourites screen displays and removes saved words and sentences',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    store.toggleVocabBookmark('vocab_grateful');
+    store.toggleDailySentenceBookmark('ds_01');
+    store.toggleDailyWordBookmark('wotd_01');
+    expect(store.totalFavouritesCount, 3);
+
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(home: FavouritesScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Saved Favourites'), findsOneWidget);
+    expect(find.text('Grateful'), findsOneWidget);
+    expect(find.text('How is your day going?'), findsOneWidget);
+    expect(find.text('Luminous'), findsOneWidget);
+    expect(find.text('All (3)'), findsOneWidget);
+
+    // Filter to sentences only
+    await tester.tap(find.text('Sentences (1)'));
+    await tester.pump();
+    expect(find.text('How is your day going?'), findsOneWidget);
+    expect(find.text('Grateful'), findsNothing);
+
+    // Remove saved sentence
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+    await tester.pump();
+    expect(store.totalFavouritesCount, 2);
+    expect(store.isDailySentenceBookmarked('ds_01'), isFalse);
   });
 }

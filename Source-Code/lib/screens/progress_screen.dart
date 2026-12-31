@@ -13,10 +13,12 @@ class ProgressScreen extends StatelessWidget {
     super.key,
     required this.onOpenResource,
     this.onLogout,
+    this.onOpenFavourites,
   });
 
   final ValueChanged<PracticeResource> onOpenResource;
   final VoidCallback? onLogout;
+  final VoidCallback? onOpenFavourites;
 
   String _dayLabel(DateTime date) {
     const days = <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -697,6 +699,37 @@ class ProgressScreen extends StatelessWidget {
                     ],
                   ),
                   const Divider(height: 28),
+                  if (onOpenFavourites != null) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.rose.withValues(
+                            alpha: isDark ? 0.25 : 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.favorite_rounded,
+                          size: 19,
+                          color: AppColors.rose,
+                        ),
+                      ),
+                      title: Text(
+                        'Saved Favourites',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      subtitle: Text(
+                        '${store.totalFavouritesCount} saved words, sentences & guides',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: onOpenFavourites,
+                    ),
+                    const Divider(height: 24),
+                  ],
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Container(

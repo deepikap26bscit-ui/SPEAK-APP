@@ -27,6 +27,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenDailySentences,
     required this.onOpenMcqQuiz,
     required this.onOpenBeginnerActivities,
+    required this.onOpenFavourites,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -46,6 +47,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenDailySentences;
   final VoidCallback onOpenMcqQuiz;
   final VoidCallback onOpenBeginnerActivities;
+  final VoidCallback onOpenFavourites;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -301,7 +303,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     dateLabel: formatShortDate(DateTime.now()),
                     isSpeaking: _wotdSpeaking,
                     isLearned: store.isDailyWordLearned(wordOfDay.id),
+                    isSaved: store.isDailyWordBookmarked(wordOfDay.id),
                     learnedTotal: store.learnedDailyWordCount,
+                    onToggleSaved: () =>
+                        store.toggleDailyWordBookmark(wordOfDay.id),
                     onListen: () => _speakDailyWord(
                       wordOfDay,
                       spokenText: wordOfDay.spokenWord,
@@ -332,6 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onOpenDailySentences: widget.onOpenDailySentences,
                     onOpenMcqQuiz: widget.onOpenMcqQuiz,
                     onOpenBeginnerActivities: widget.onOpenBeginnerActivities,
+                    onOpenFavourites: widget.onOpenFavourites,
                     onOpenLibrary: () => widget.onSelectCategory(null),
                     onOpenPairs: () => widget.onGoToPracticeTab(0),
                     onOpenQuiz: () => widget.onGoToPracticeTab(1),
@@ -505,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     compact: isCompact,
                     streakDays: store.streakDays,
                     masteredCount: store.masteredCount,
-                    bookmarkCount: store.bookmarkCount,
+                    bookmarkCount: store.totalFavouritesCount,
                     todayCount: store.todaySessionCount,
                     dailyGoal: store.dailyGoal,
                   ),
@@ -900,7 +906,9 @@ class _WordOfTheDayCard extends StatelessWidget {
     required this.dateLabel,
     required this.isSpeaking,
     required this.isLearned,
+    required this.isSaved,
     required this.learnedTotal,
+    required this.onToggleSaved,
     required this.onListen,
     required this.onListenSlow,
     required this.onListenExample,
@@ -912,7 +920,9 @@ class _WordOfTheDayCard extends StatelessWidget {
   final String dateLabel;
   final bool isSpeaking;
   final bool isLearned;
+  final bool isSaved;
   final int learnedTotal;
+  final VoidCallback onToggleSaved;
   final VoidCallback onListen;
   final VoidCallback onListenSlow;
   final VoidCallback onListenExample;
@@ -1035,6 +1045,17 @@ class _WordOfTheDayCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: isSaved ? 'Remove favourite' : 'Save to favourites',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onToggleSaved,
+                  icon: Icon(
+                    isSaved
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    color: isSaved ? AppColors.rose : colors.onSurfaceVariant,
                   ),
                 ),
                 IconButton(
@@ -2299,6 +2320,7 @@ class _QuickNavMenu extends StatelessWidget {
     required this.onOpenDailySentences,
     required this.onOpenMcqQuiz,
     required this.onOpenBeginnerActivities,
+    required this.onOpenFavourites,
     required this.onOpenLibrary,
     required this.onOpenPairs,
     required this.onOpenQuiz,
@@ -2316,6 +2338,7 @@ class _QuickNavMenu extends StatelessWidget {
   final VoidCallback onOpenDailySentences;
   final VoidCallback onOpenMcqQuiz;
   final VoidCallback onOpenBeginnerActivities;
+  final VoidCallback onOpenFavourites;
   final VoidCallback onOpenLibrary;
   final VoidCallback onOpenPairs;
   final VoidCallback onOpenQuiz;
@@ -2331,6 +2354,12 @@ class _QuickNavMenu extends StatelessWidget {
       Color color,
       VoidCallback onTap,
     })>[
+      (
+        icon: Icons.favorite_rounded,
+        label: 'Favourites',
+        color: AppColors.rose,
+        onTap: onOpenFavourites,
+      ),
       (
         icon: Icons.extension_rounded,
         label: 'Activities',

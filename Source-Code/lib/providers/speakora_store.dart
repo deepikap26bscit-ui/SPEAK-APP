@@ -34,6 +34,7 @@ class SpeakoraStore extends ChangeNotifier {
   final Set<String> _learnedPronunciationIds = <String>{};
   final Set<String> _bookmarkedPronunciationIds = <String>{};
   final Set<String> _learnedDailyWordIds = <String>{};
+  final Set<String> _bookmarkedDailyWordIds = <String>{};
   final Set<String> _completedListeningIds = <String>{};
   final Map<String, int> _speakingBestScores = <String, int>{};
   final Set<String> _completedGrammarIds = <String>{};
@@ -186,6 +187,47 @@ class SpeakoraStore extends ChangeNotifier {
       notifyListeners();
       _persist();
     }
+  }
+
+  bool isDailyWordBookmarked(String id) =>
+      _bookmarkedDailyWordIds.contains(id);
+
+  void toggleDailyWordBookmark(String id) {
+    if (_bookmarkedDailyWordIds.contains(id)) {
+      _bookmarkedDailyWordIds.remove(id);
+    } else {
+      _bookmarkedDailyWordIds.add(id);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  List<String> get bookmarkedVocabIdList => _bookmarkedVocabIds.toList();
+
+  List<String> get bookmarkedPronunciationIdList =>
+      _bookmarkedPronunciationIds.toList();
+
+  List<String> get bookmarkedDailyWordIdList =>
+      _bookmarkedDailyWordIds.toList();
+
+  List<String> get bookmarkedDailySentenceIdList =>
+      _bookmarkedDailySentenceIds.toList();
+
+  int get totalFavouritesCount =>
+      bookmarkCount +
+      _bookmarkedVocabIds.length +
+      _bookmarkedPronunciationIds.length +
+      _bookmarkedDailyWordIds.length +
+      _bookmarkedDailySentenceIds.length;
+
+  void clearAllFavourites() {
+    _bookmarkedIds.clear();
+    _bookmarkedVocabIds.clear();
+    _bookmarkedPronunciationIds.clear();
+    _bookmarkedDailyWordIds.clear();
+    _bookmarkedDailySentenceIds.clear();
+    notifyListeners();
+    _persist();
   }
 
   int get completedListeningCount => _completedListeningIds.length;
@@ -551,6 +593,13 @@ class SpeakoraStore extends ChangeNotifier {
           ..addAll(rawDailyLearned.map((e) => e.toString()));
       }
 
+      final rawDailySaved = data['bookmarkedDailyWordIds'] as List<dynamic>?;
+      if (rawDailySaved != null) {
+        _bookmarkedDailyWordIds
+          ..clear()
+          ..addAll(rawDailySaved.map((e) => e.toString()));
+      }
+
       final rawListening = data['completedListeningIds'] as List<dynamic>?;
       if (rawListening != null) {
         _completedListeningIds
@@ -652,6 +701,7 @@ class SpeakoraStore extends ChangeNotifier {
       'learnedPronunciationIds': _learnedPronunciationIds.toList(),
       'bookmarkedPronunciationIds': _bookmarkedPronunciationIds.toList(),
       'learnedDailyWordIds': _learnedDailyWordIds.toList(),
+      'bookmarkedDailyWordIds': _bookmarkedDailyWordIds.toList(),
       'completedListeningIds': _completedListeningIds.toList(),
       'speakingBestScores': _speakingBestScores,
       'completedGrammarIds': _completedGrammarIds.toList(),

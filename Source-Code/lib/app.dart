@@ -6,6 +6,7 @@ import 'providers/speakora_store.dart';
 import 'screens/alphabet_screen.dart';
 import 'screens/beginner_activities_screen.dart';
 import 'screens/daily_sentences_screen.dart';
+import 'screens/favourites_screen.dart';
 import 'screens/grammar_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/pronunciation_words_screen.dart';
@@ -225,6 +226,14 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openFavourites() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const FavouritesScreen(),
+      ),
+    );
+  }
+
   void _openSearch([String initialQuery = '']) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -285,6 +294,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenDailySentences: _openDailySentences,
             onOpenMcqQuiz: _openMcqQuiz,
             onOpenBeginnerActivities: _openBeginnerActivities,
+            onOpenFavourites: _openFavourites,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -305,6 +315,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
           ProgressScreen(
             onOpenResource: _openResource,
             onLogout: _logoutAndRedirect,
+            onOpenFavourites: _openFavourites,
           ),
         ];
 
@@ -366,6 +377,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                   onOpenBeginnerActivities: () {
                     Navigator.of(context).pop();
                     _openBeginnerActivities();
+                  },
+                  onOpenFavourites: () {
+                    Navigator.of(context).pop();
+                    _openFavourites();
                   },
                   onOpenSearch: () {
                     Navigator.of(context).pop();
@@ -498,6 +513,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onOpenDailySentences,
     required this.onOpenMcqQuiz,
     required this.onOpenBeginnerActivities,
+    required this.onOpenFavourites,
     required this.onOpenSearch,
     required this.onCycleTheme,
     required this.onSignOut,
@@ -517,6 +533,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final VoidCallback onOpenDailySentences;
   final VoidCallback onOpenMcqQuiz;
   final VoidCallback onOpenBeginnerActivities;
+  final VoidCallback onOpenFavourites;
   final VoidCallback onOpenSearch;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
@@ -648,6 +665,13 @@ class _SpeakoraDrawer extends StatelessWidget {
               label: 'Search Words & Sounds',
               selected: false,
               onTap: onOpenSearch,
+            ),
+            _DrawerNavTile(
+              icon: Icons.favorite_rounded,
+              label: 'Saved Favourites',
+              selected: false,
+              trailingText: '${store.totalFavouritesCount}',
+              onTap: onOpenFavourites,
             ),
             _DrawerNavTile(
               icon: Icons.auto_awesome_rounded,

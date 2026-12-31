@@ -138,6 +138,27 @@ class _WordOfTheDayScreenState extends State<WordOfTheDayScreen> {
                             ),
                           ),
                           const Spacer(),
+                          IconButton.filledTonal(
+                            tooltip: store.isDailyWordBookmarked(today.id)
+                                ? 'Remove favourite'
+                                : 'Save to favourites',
+                            onPressed: () =>
+                                store.toggleDailyWordBookmark(today.id),
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.18),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(34, 34),
+                              padding: EdgeInsets.zero,
+                            ),
+                            icon: Icon(
+                              store.isDailyWordBookmarked(today.id)
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Text(
                             '$learnedCount/$total learned',
                             style: const TextStyle(
@@ -379,6 +400,23 @@ class _WordOfTheDayScreenState extends State<WordOfTheDayScreen> {
                                   ),
                                 ),
                                 const Spacer(),
+                                IconButton(
+                                  tooltip: store.isDailyWordBookmarked(entry.id)
+                                      ? 'Remove favourite'
+                                      : 'Save to favourites',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () =>
+                                      store.toggleDailyWordBookmark(entry.id),
+                                  icon: Icon(
+                                    store.isDailyWordBookmarked(entry.id)
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_border_rounded,
+                                    size: 19,
+                                    color: store.isDailyWordBookmarked(entry.id)
+                                        ? AppColors.rose
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                ),
                                 IconButton(
                                   tooltip: learned
                                       ? 'Mark unlearned'
