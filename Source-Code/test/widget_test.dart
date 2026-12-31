@@ -5,11 +5,13 @@ import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/data/alphabet_data.dart';
 import 'package:speakora/data/listening_data.dart';
 import 'package:speakora/data/pronunciation_words_data.dart';
+import 'package:speakora/data/speaking_sentences_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
+import 'package:speakora/screens/speaking_practice_screen.dart';
 
 SpeakoraStore _signedInStore() {
   final store = SpeakoraStore();
@@ -436,5 +438,45 @@ void main() {
     await tester.tap(find.text('Replay Audio'));
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.textContaining('PLAYING'), findsOneWidget);
+  });
+
+  test('Speaking evaluator scores exact and partial spoken sentences accurately',
+      () {
+    expect(speakingSentences.length, 15);
+    final perfect = evaluateSpokenSentence(
+      targetSentence: 'Hello, how are you today?',
+      spokenTranscript: 'hello how are you today',
+    );
+    expect(perfect.accuracyPercent, 100);
+    expect(perfect.wordResults.every((w) => w.matched), isTrue);
+
+    final partial = evaluateSpokenSentence(
+      targetSentence: 'I practice English every single day.',
+      spokenTranscript: 'I practice English day',
+    );
+    expect(partial.accuracyPercent, 67);
+    expect(partial.wordResults.where((w) => !w.matched).length, 2);
+  });
+
+  testWidgets('Speaking Practice renders sentence, Listen First, and Mic button',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(home: SpeakingPracticeScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Speaking Practice'), findsOneWidget);
+    expect(find.text('Hello, how are you today?'), findsWidgets);
+    expect(find.text('Listen First'), findsOneWidget);
+    expect(find.text('Tap to Speak'), findsOneWidget);
+    expect(find.byIcon(Icons.mic_rounded), findsWidgets);
   });
 }

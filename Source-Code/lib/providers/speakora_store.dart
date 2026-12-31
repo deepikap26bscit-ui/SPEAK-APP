@@ -35,6 +35,7 @@ class SpeakoraStore extends ChangeNotifier {
   final Set<String> _bookmarkedPronunciationIds = <String>{};
   final Set<String> _learnedDailyWordIds = <String>{};
   final Set<String> _completedListeningIds = <String>{};
+  final Map<String, int> _speakingBestScores = <String, int>{};
   final List<UserAccount> _accounts = <UserAccount>[];
   String? _currentUserEmail;
   bool _rememberMe = true;
@@ -195,6 +196,23 @@ class SpeakoraStore extends ChangeNotifier {
 
   void markListeningCompleted(String id) {
     if (_completedListeningIds.add(id)) {
+      notifyListeners();
+      _persist();
+    }
+  }
+
+  int get practicedSpeakingCount => _speakingBestScores.length;
+
+  int get speakingMasteredCount =>
+      _speakingBestScores.values.where((score) => score >= 80).length;
+
+  int? speakingBestScore(String id) => _speakingBestScores[id];
+
+  void recordSpeakingScore(String id, int accuracyPercent) {
+    final clamped = accuracyPercent.clamp(0, 100);
+    final prev = _speakingBestScores[id] ?? -1;
+    if (clamped > prev) {
+      _speakingBestScores[id] = clamped;
       notifyListeners();
       _persist();
     }
@@ -453,6 +471,16 @@ class SpeakoraStore extends ChangeNotifier {
           ..addAll(rawListening.map((e) => e.toString()));
       }
 
+      final rawSpeaking = data['speakingBestScores'] as Map<String, dynamic>?;
+      if (rawSpeaking != null) {
+        _speakingBestScores.clear();
+        rawSpeaking.forEach((key, value) {
+          if (value is num) {
+            _speakingBestScores[key] = value.toInt().clamp(0, 100);
+          }
+        });
+      }
+
       final rawAccounts = data['accounts'] as List<dynamic>?;
       if (rawAccounts != null) {
         _accounts
@@ -508,6 +536,7 @@ class SpeakoraStore extends ChangeNotifier {
       'bookmarkedPronunciationIds': _bookmarkedPronunciationIds.toList(),
       'learnedDailyWordIds': _learnedDailyWordIds.toList(),
       'completedListeningIds': _completedListeningIds.toList(),
+      'speakingBestScores': _speakingBestScores,
     };
     await _storage.saveState(map);
   }

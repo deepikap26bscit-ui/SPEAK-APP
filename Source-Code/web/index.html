@@ -82,6 +82,78 @@
       }
       return false;
     };
+    window._speakoraStt = { status: 'idle', text: '', error: '' };
+    window._speakoraRecognizer = null;
+    window.speakoraSttStart = function () {
+      var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Rec) {
+        window._speakoraStt = {
+          status: 'unavailable',
+          text: '',
+          error: 'Browser speech recognition is unavailable. Use Chrome or type your sentence below.'
+        };
+        return JSON.stringify(window._speakoraStt);
+      }
+      if (window._speakoraRecognizer) {
+        try { window._speakoraRecognizer.stop(); } catch (e) {}
+      }
+      var rec = new Rec();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      window._speakoraStt = { status: 'listening', text: '', error: '' };
+      rec.onresult = function (event) {
+        var transcript = '';
+        for (var i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        var isFinal = event.results[event.results.length - 1].isFinal;
+        window._speakoraStt = {
+          status: isFinal ? 'done' : 'listening',
+          text: transcript.trim(),
+          error: ''
+        };
+      };
+      rec.onerror = function (event) {
+        window._speakoraStt = {
+          status: 'error',
+          text: window._speakoraStt.text || '',
+          error: event.error === 'not-allowed'
+            ? 'Microphone permission was blocked. Allow microphone access in browser settings.'
+            : 'Could not hear clearly. Tap the microphone and try again.'
+        };
+      };
+      rec.onend = function () {
+        if (window._speakoraStt.status === 'listening') {
+          window._speakoraStt = {
+            status: window._speakoraStt.text ? 'done' : 'idle',
+            text: window._speakoraStt.text || '',
+            error: ''
+          };
+        }
+      };
+      window._speakoraRecognizer = rec;
+      try { rec.start(); } catch (e) {
+        window._speakoraStt = {
+          status: 'error',
+          text: '',
+          error: 'Could not start microphone recognition.'
+        };
+      }
+      return JSON.stringify(window._speakoraStt);
+    };
+    window.speakoraSttStop = function () {
+      if (window._speakoraRecognizer) {
+        try { window._speakoraRecognizer.stop(); } catch (e) {}
+      }
+      if (window._speakoraStt.status === 'listening') {
+        window._speakoraStt.status = window._speakoraStt.text ? 'done' : 'idle';
+      }
+      return JSON.stringify(window._speakoraStt);
+    };
+    window.speakoraSttState = function () {
+      return JSON.stringify(window._speakoraStt);
+    };
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
