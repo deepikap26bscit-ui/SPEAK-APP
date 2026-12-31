@@ -763,7 +763,7 @@ class SpeakoraStore extends ChangeNotifier {
         'No account found for that email. Switch to Create Account or try the demo login below.',
       );
     }
-    final digest = UserAccount.hashPassword(normalized, password);
+    final digest = UserAccount.hashPassword(match.effectiveSalt, password);
     if (match.passwordHash != digest) {
       return const AuthResult.fail(
         'Incorrect password. Please check your password and try again.',
@@ -793,6 +793,7 @@ class SpeakoraStore extends ChangeNotifier {
       name: trimmedName,
       email: normalized,
       passwordHash: UserAccount.hashPassword(normalized, password),
+      passwordSalt: normalized,
     );
     _accounts.add(account);
     _rememberMe = rememberMe;
@@ -812,7 +813,8 @@ class SpeakoraStore extends ChangeNotifier {
       return const AuthResult.fail('No local account matches that email.');
     }
     _accounts[index] = _accounts[index].copyWith(
-      passwordHash: UserAccount.hashPassword(normalized, newPassword),
+      passwordHash:
+          UserAccount.hashPassword(_accounts[index].effectiveSalt, newPassword),
     );
     notifyListeners();
     _persist();
@@ -824,6 +826,57 @@ class SpeakoraStore extends ChangeNotifier {
     _currentUserEmail = null;
     notifyListeners();
     _persist();
+  }
+
+  AuthResult updateProfile({
+    required String name,
+    required String email,
+    required String focusArea,
+    required String learningGoal,
+    int? dailyGoal,
+  }) {
+    final current = currentUser;
+    if (current == null) {
+      return const AuthResult.fail('No signed-in account found.');
+    }
+
+    final trimmedName = name.trim();
+    final normalizedEmail = email.trim().toLowerCase();
+    final trimmedGoal = learningGoal.trim();
+
+    if (trimmedName.length < 2) {
+      return const AuthResult.fail('Name must be at least 2 characters.');
+    }
+    final duplicate = _accounts.any(
+      (a) => a.email == normalizedEmail && a.email != current.email,
+    );
+    if (duplicate) {
+      return const AuthResult.fail(
+        'That email is already used by another local account.',
+      );
+    }
+
+    final index = _accounts.indexWhere((a) => a.email == current.email);
+    if (index == -1) {
+      return const AuthResult.fail('Account record could not be updated.');
+    }
+
+    _accounts[index] = current.copyWith(
+      name: trimmedName,
+      email: normalizedEmail,
+      passwordSalt: current.effectiveSalt,
+      focusArea: focusArea,
+      learningGoal: trimmedGoal.isEmpty
+          ? UserAccount.defaultLearningGoal
+          : trimmedGoal,
+    );
+    _currentUserEmail = normalizedEmail;
+    if (dailyGoal != null) {
+      _dailyGoal = dailyGoal.clamp(1, 10);
+    }
+    notifyListeners();
+    _persist();
+    return const AuthResult.ok();
   }
 
   void setThemeMode(ThemeMode mode) {

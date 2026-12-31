@@ -797,4 +797,59 @@ void main() {
     expect(find.text('Pronunciation Guide (Tricky Words)'), findsOneWidget);
     expect(find.text('English Alphabet Audio (A–Z)'), findsOneWidget);
   });
+
+  testWidgets('Edit Profile updates name, email, goal and preserves login',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: MaterialApp(
+          home: ProgressScreen(onOpenResource: (_) {}),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Alex Rivera'), findsOneWidget);
+    expect(find.text(SpeakoraStore.demoEmail), findsOneWidget);
+    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Logout'), findsOneWidget);
+
+    await tester.tap(find.text('Edit Profile'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Deepika Nair');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'deepika.nair@example.com',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
+      'Speak clearly in college presentations.',
+    );
+
+    await tester.ensureVisible(find.text('Save Changes'));
+    await tester.tap(find.text('Save Changes'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Deepika Nair'), findsOneWidget);
+    expect(find.text('deepika.nair@example.com'), findsOneWidget);
+    expect(find.text('Speak clearly in college presentations.'), findsOneWidget);
+
+    // Ensure logout + login with the updated email still succeeds!
+    store.signOut();
+    final reLogin = store.signIn(
+      email: 'deepika.nair@example.com',
+      password: SpeakoraStore.demoPassword,
+      rememberMe: true,
+    );
+    expect(reLogin.success, isTrue);
+  });
 }

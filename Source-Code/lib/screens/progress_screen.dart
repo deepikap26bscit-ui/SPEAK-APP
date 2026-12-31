@@ -6,6 +6,7 @@ import '../core/app_constants.dart';
 import '../models/practice_resource.dart';
 import '../providers/speakora_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/edit_profile_sheet.dart';
 import '../widgets/waveform_painter.dart';
 
 class ProgressScreen extends StatelessWidget {
@@ -146,21 +147,22 @@ class ProgressScreen extends StatelessWidget {
           if (store.currentUser != null) ...[
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         CircleAvatar(
-                          radius: 26,
+                          radius: 30,
                           backgroundColor: colors.primaryContainer,
                           foregroundColor: colors.onPrimaryContainer,
                           child: Text(
                             store.currentUser!.initials,
                             style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ),
@@ -173,63 +175,185 @@ class ProgressScreen extends StatelessWidget {
                                 store.currentUser!.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium,
+                                style: Theme.of(context).textTheme.titleLarge,
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 store.currentUser!.email,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall,
+                                style: Theme.of(context).textTheme.bodyMedium,
                               ),
-                              const SizedBox(height: 5),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.teal.withValues(
-                                    alpha: isDark ? 0.24 : 0.12,
+                              const SizedBox(height: 7),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.indigo.withValues(
+                                        alpha: isDark ? 0.28 : 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      store.currentUser!.focusArea,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark
+                                            ? const Color(0xFFB5B7FF)
+                                            : AppColors.indigo,
+                                      ),
+                                    ),
                                   ),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  'Signed in locally',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: isDark
-                                        ? const Color(0xFF3CCAB6)
-                                        : AppColors.teal,
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.teal.withValues(
+                                        alpha: isDark ? 0.24 : 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      'Lvl $level · ${AppConstants.levelTitleFor(level)}',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark
+                                            ? const Color(0xFF3CCAB6)
+                                            : AppColors.teal,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    SizedBox(
+                    const SizedBox(height: 12),
+                    Container(
                       width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _confirmSignOut(context),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: colors.error,
-                          side: BorderSide(
-                            color: colors.error.withValues(alpha: 0.45),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest.withValues(
+                          alpha: isDark ? 0.5 : 0.7,
                         ),
-                        icon: const Icon(Icons.logout_rounded, size: 18),
-                        label: const Text(
-                          'Logout',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
+                        borderRadius: BorderRadius.circular(14),
                       ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Learning Goal',
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            store.currentUser!.learningGoal,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: colors.onSurface,
+                                  fontSize: 13.5,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Compact Learning Information Grid
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileInfoPill(
+                            label: 'Completed',
+                            value:
+                                '${store.completedLearningUnits}/${SpeakoraStore.totalLearningUnits}',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ProfileInfoPill(
+                            label: 'XP',
+                            value: '${store.totalXp}',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ProfileInfoPill(
+                            label: 'Daily Goal',
+                            value: '${store.dailyGoal}/day',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileInfoPill(
+                            label: 'Streak',
+                            value: '${store.streakDays}d',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ProfileInfoPill(
+                            label: 'Best Quiz',
+                            value: '${store.mcqBestPercent}%',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ProfileInfoPill(
+                            label: 'Saved',
+                            value: '${store.totalFavouritesCount}',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => showEditProfileSheet(context),
+                            icon: const Icon(Icons.edit_rounded, size: 17),
+                            label: const Text('Edit Profile'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _confirmSignOut(context),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colors.error,
+                              side: BorderSide(
+                                color: colors.error.withValues(alpha: 0.45),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: const Icon(Icons.logout_rounded, size: 17),
+                            label: const Text(
+                              'Logout',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1198,6 +1322,51 @@ class _QuizStatBox extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontSize: 10,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileInfoPill extends StatelessWidget {
+  const _ProfileInfoPill({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 10.5,
                 ),
           ),
         ],
