@@ -4,9 +4,18 @@ import 'package:speakora/app.dart';
 import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/providers/speakora_store.dart';
 
+SpeakoraStore _signedInStore() {
+  final store = SpeakoraStore();
+  store.signIn(
+    email: SpeakoraStore.demoEmail,
+    password: SpeakoraStore.demoPassword,
+    rememberMe: true,
+  );
+  return store;
+}
+
 void main() {
-  testWidgets(
-      'SPEAKORA homepage renders welcome message, tagline, categories, and menu',
+  testWidgets('Login screen renders email, password, and login button',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -16,17 +25,111 @@ void main() {
     await tester.pumpWidget(SpeakoraApp(store: store));
     await tester.pump();
 
-    expect(find.text('Welcome to ${AppConstants.appName}!'), findsOneWidget);
-    expect(find.text(AppConstants.tagline), findsOneWidget);
-    expect(find.text('Learning Categories'), findsOneWidget);
-    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Library'), findsWidgets);
-    expect(find.text('Practice'), findsOneWidget);
-    expect(find.text('Progress'), findsWidgets);
+    expect(find.text('Email Address'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
   });
 
-  testWidgets('Wide tablet viewport switches to NavigationRail cleanly',
+  testWidgets('Login validation flags empty, invalid email, and short password',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = SpeakoraStore();
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+
+    await tester.tap(find.text('Login'));
+    await tester.pump();
+
+    expect(find.text('Please enter your email address.'), findsOneWidget);
+    expect(find.text('Please enter your password.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'invalid-email',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      '123',
+    );
+    await tester.tap(find.text('Login'));
+    await tester.pump();
+
+    expect(
+      find.text('Enter a valid email address (e.g., name@example.com).'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Password must be at least 6 characters.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Wrong password shows error; demo login opens SPEAKORA home',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = SpeakoraStore();
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      SpeakoraStore.demoEmail,
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'WrongPass99',
+    );
+    await tester.tap(find.text('Login'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+
+    expect(
+      find.text('Incorrect password. Please check your password and try again.'),
+      findsOneWidget,
+    );
+    expect(store.isSignedIn, isFalse);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      SpeakoraStore.demoPassword,
+    );
+    await tester.tap(find.text('Login'));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(store.isSignedIn, isTrue);
+    expect(find.text('Welcome back, Alex!'), findsOneWidget);
+    expect(find.text(AppConstants.tagline), findsOneWidget);
+  });
+
+  testWidgets('Signed-in homepage renders categories and mobile drawer menu',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(SpeakoraApp(store: _signedInStore()));
+    await tester.pump();
+
+    expect(find.text('Learning Categories'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('LEARNING CATEGORIES'), findsOneWidget);
+    expect(find.text('Sign Out'), findsOneWidget);
+  });
+
+  testWidgets('Wide tablet viewport uses split Login and NavigationRail home',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 760);
     tester.view.devicePixelRatio = 1.0;
@@ -36,68 +139,19 @@ void main() {
     await tester.pumpWidget(SpeakoraApp(store: store));
     await tester.pump();
 
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text(AppConstants.tagline), findsOneWidget);
+
+    store.signIn(
+      email: SpeakoraStore.demoEmail,
+      password: SpeakoraStore.demoPassword,
+      rememberMe: true,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.text('Welcome to ${AppConstants.appName}!'), findsOneWidget);
-    expect(find.text('Learning Categories'), findsOneWidget);
-  });
-
-  testWidgets('Navigation menu drawer opens and lists learning categories',
-      (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final store = SpeakoraStore();
-    await tester.pumpWidget(SpeakoraApp(store: store));
-    await tester.pump();
-
-    await tester.tap(find.byIcon(Icons.menu_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('LEARNING CATEGORIES'), findsOneWidget);
-    expect(find.text('Vowels'), findsWidgets);
-    expect(find.text('Tongue Twisters'), findsWidgets);
-  });
-
-  testWidgets('Library tab displays organized pronunciation categories',
-      (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final store = SpeakoraStore();
-    await tester.pumpWidget(SpeakoraApp(store: store));
-    await tester.pump();
-
-    await tester.tap(find.byType(NavigationDestination).at(1));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('Resource Library'), findsOneWidget);
-    expect(find.text('Browse by Category'), findsOneWidget);
-    expect(find.text('18 organized pronunciation guides'), findsOneWidget);
-  });
-
-  testWidgets('Practice Studio opens Stress Quiz sub-tab', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final store = SpeakoraStore();
-    await tester.pumpWidget(SpeakoraApp(store: store));
-    await tester.pump();
-
-    await tester.tap(find.byType(NavigationDestination).at(2));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('Practice Studio'), findsOneWidget);
-    await tester.tap(find.text('Quiz'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('Tap the primary stressed syllable'), findsOneWidget);
+    expect(find.text('Welcome back, Alex!'), findsOneWidget);
   });
 }

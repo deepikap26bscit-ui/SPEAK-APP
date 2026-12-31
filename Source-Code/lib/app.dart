@@ -5,6 +5,7 @@ import 'models/practice_resource.dart';
 import 'providers/speakora_store.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/practice_hub_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
@@ -52,7 +53,12 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: _store.themeMode,
-            home: const _SpeakoraShell(),
+            home: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              child: _store.isSignedIn
+                  ? const _SpeakoraShell(key: ValueKey('shell'))
+                  : const LoginScreen(key: ValueKey('login')),
+            ),
           );
         },
       ),
@@ -202,6 +208,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                     _goToLibraryCategory(cat);
                   },
                   onCycleTheme: store.cycleThemeMode,
+                  onSignOut: store.signOut,
                   themeMode: store.themeMode,
                 ),
           body: useRail
@@ -233,21 +240,37 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                               alignment: Alignment.bottomCenter,
                               child: Padding(
                                 padding: const EdgeInsets.only(bottom: 18),
-                                child: Tooltip(
-                                  message: 'Switch theme',
-                                  child: IconButton.filledTonal(
-                                    onPressed: store.cycleThemeMode,
-                                    icon: Icon(
-                                      switch (store.themeMode) {
-                                        ThemeMode.light =>
-                                          Icons.light_mode_rounded,
-                                        ThemeMode.dark =>
-                                          Icons.dark_mode_rounded,
-                                        ThemeMode.system =>
-                                          Icons.brightness_auto_rounded,
-                                      },
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Tooltip(
+                                      message: 'Switch theme',
+                                      child: IconButton.filledTonal(
+                                        onPressed: store.cycleThemeMode,
+                                        icon: Icon(
+                                          switch (store.themeMode) {
+                                            ThemeMode.light =>
+                                              Icons.light_mode_rounded,
+                                            ThemeMode.dark =>
+                                              Icons.dark_mode_rounded,
+                                            ThemeMode.system =>
+                                              Icons.brightness_auto_rounded,
+                                          },
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 8),
+                                    Tooltip(
+                                      message: 'Sign out',
+                                      child: IconButton(
+                                        onPressed: store.signOut,
+                                        icon: Icon(
+                                          Icons.logout_rounded,
+                                          color: colors.error,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -302,6 +325,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onSelectTab,
     required this.onSelectCategory,
     required this.onCycleTheme,
+    required this.onSignOut,
     required this.themeMode,
   });
 
@@ -309,6 +333,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final ValueChanged<int> onSelectTab;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final VoidCallback onCycleTheme;
+  final VoidCallback onSignOut;
   final ThemeMode themeMode;
 
   @override
@@ -322,6 +347,7 @@ class _SpeakoraDrawer extends StatelessWidget {
       ThemeMode.dark => 'Dark',
       ThemeMode.system => 'System',
     };
+    final user = store.currentUser;
 
     return Drawer(
       backgroundColor: colors.surface,
@@ -344,12 +370,12 @@ class _SpeakoraDrawer extends StatelessWidget {
                   ],
                 ),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SpeakoraLogo(size: 38, invert: true),
-                  SizedBox(height: 10),
-                  Text(
+                  const SpeakoraLogo(size: 38, invert: true),
+                  const SizedBox(height: 10),
+                  const Text(
                     AppConstants.tagline,
                     style: TextStyle(
                       color: Color(0xFFECEBFF),
@@ -358,6 +384,62 @@ class _SpeakoraDrawer extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
+                  if (user != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 15,
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.indigo,
+                            child: Text(
+                              user.initials,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  user.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  user.email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -465,6 +547,22 @@ class _SpeakoraDrawer extends StatelessWidget {
               ),
               trailing: const Icon(Icons.swap_horiz_rounded, size: 18),
               onTap: onCycleTheme,
+            ),
+            ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              leading: Icon(Icons.logout_rounded, color: colors.error),
+              title: Text(
+                'Sign Out',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.error,
+                    ),
+              ),
+              onTap: () {
+                Navigator.of(context).pop();
+                onSignOut();
+              },
             ),
           ],
         ),

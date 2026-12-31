@@ -79,6 +79,31 @@ class ProgressScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign Out of SPEAKORA?'),
+        content: const Text(
+          'Your progress, bookmarks, and notes stay safely saved on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sign Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      SpeakoraScope.of(context).signOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = SpeakoraScope.of(context);
@@ -569,6 +594,48 @@ class ProgressScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
+
+          if (store.currentUser != null) ...[
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                leading: CircleAvatar(
+                  radius: 22,
+                  backgroundColor: colors.primaryContainer,
+                  foregroundColor: colors.onPrimaryContainer,
+                  child: Text(
+                    store.currentUser!.initials,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                title: Text(
+                  store.currentUser!.name,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(
+                  store.currentUser!.email,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                trailing: OutlinedButton.icon(
+                  onPressed: () => _confirmSignOut(context),
+                  icon: Icon(
+                    Icons.logout_rounded,
+                    size: 16,
+                    color: colors.error,
+                  ),
+                  label: Text(
+                    'Sign Out',
+                    style: TextStyle(color: colors.error),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+          ],
+
           Center(
             child: Column(
               children: [

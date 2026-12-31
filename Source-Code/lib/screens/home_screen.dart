@@ -209,6 +209,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   // ── Welcome Hero Banner ──
                   _WelcomeHeroCard(
                     greeting: _greeting(),
+                    welcomeTitle: store.currentUser == null
+                        ? 'Welcome to ${AppConstants.appName}!'
+                        : 'Welcome back, ${store.currentUser!.firstName}!',
                     isWide: width >= 620,
                     isActive: widget.isActive,
                     isDark: isDark,
@@ -379,6 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
 class _WelcomeHeroCard extends StatelessWidget {
   const _WelcomeHeroCard({
     required this.greeting,
+    required this.welcomeTitle,
     required this.isWide,
     required this.isActive,
     required this.isDark,
@@ -391,6 +395,7 @@ class _WelcomeHeroCard extends StatelessWidget {
   });
 
   final String greeting;
+  final String welcomeTitle;
   final bool isWide;
   final bool isActive;
   final bool isDark;
@@ -529,7 +534,7 @@ class _WelcomeHeroCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Welcome to ${AppConstants.appName}!',
+                            welcomeTitle,
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: isWide ? 31 : 25,

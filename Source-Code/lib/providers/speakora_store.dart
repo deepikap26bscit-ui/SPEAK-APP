@@ -4,11 +4,18 @@ import '../core/app_constants.dart';
 import '../data/practice_resources.dart';
 import '../models/practice_resource.dart';
 import '../models/session_log.dart';
+import '../models/user_account.dart';
 import '../services/storage_service.dart';
 
 class SpeakoraStore extends ChangeNotifier {
   SpeakoraStore({StorageService? storage})
-      : _storage = storage ?? StorageService();
+      : _storage = storage ?? StorageService() {
+    _ensureDemoAccount();
+  }
+
+  static const String demoEmail = 'learner@speakora.app';
+  static const String demoPassword = 'Speakora123';
+  static const String demoName = 'Alex Rivera';
 
   final StorageService _storage;
 
@@ -21,6 +28,9 @@ class SpeakoraStore extends ChangeNotifier {
   final Map<String, String> _notesByResource = <String, String>{};
   final List<PracticeSessionLog> _sessions = <PracticeSessionLog>[];
   final List<PracticeResource> _customResources = <PracticeResource>[];
+  final List<UserAccount> _accounts = <UserAccount>[];
+  String? _currentUserEmail;
+  bool _rememberMe = true;
   String? _lastResourceId;
   int _quizBestScore = 0;
   int _quizAttempts = 0;
@@ -34,6 +44,31 @@ class SpeakoraStore extends ChangeNotifier {
   int get quizBestScore => _quizBestScore;
   int get quizAttempts => _quizAttempts;
   int get quizTotalCorrect => _quizTotalCorrect;
+  bool get rememberMe => _rememberMe;
+
+  UserAccount? get currentUser {
+    final email = _currentUserEmail;
+    if (email == null) return null;
+    for (final account in _accounts) {
+      if (account.email == email) return account;
+    }
+    return null;
+  }
+
+  bool get isSignedIn => currentUser != null;
+
+  void _ensureDemoAccount() {
+    final exists = _accounts.any((a) => a.email == demoEmail);
+    if (!exists) {
+      _accounts.add(
+        UserAccount(
+          name: demoName,
+          email: demoEmail,
+          passwordHash: UserAccount.hashPassword(demoEmail, demoPassword),
+        ),
+      );
+    }
+  }
 
   List<PracticeResource> get allResources =>
       <PracticeResource>[..._customResources, ...curatedResources];
@@ -225,6 +260,29 @@ class SpeakoraStore extends ChangeNotifier {
                 .map(PracticeResource.fromJson),
           );
       }
+
+      final rawAccounts = data['accounts'] as List<dynamic>?;
+      if (rawAccounts != null) {
+        _accounts
+          ..clear()
+          ..addAll(
+            rawAccounts
+                .whereType<Map<String, dynamic>>()
+                .map(UserAccount.fromJson)
+                .where((a) => a.email.isNotEmpty),
+          );
+      }
+      _ensureDemoAccount();
+      _rememberMe = (data['rememberMe'] as bool?) ?? true;
+      final savedEmail = (data['currentUserEmail'] as String?)
+          ?.trim()
+          .toLowerCase();
+      if (_rememberMe && savedEmail != null && savedEmail.isNotEmpty) {
+        final exists = _accounts.any((a) => a.email == savedEmail);
+        _currentUserEmail = exists ? savedEmail : null;
+      } else {
+        _currentUserEmail = null;
+      }
     }
     _loaded = true;
     notifyListeners();
@@ -238,6 +296,9 @@ class SpeakoraStore extends ChangeNotifier {
       'quizBestScore': _quizBestScore,
       'quizAttempts': _quizAttempts,
       'quizTotalCorrect': _quizTotalCorrect,
+      'rememberMe': _rememberMe,
+      'currentUserEmail': _rememberMe ? _currentUserEmail : null,
+      'accounts': _accounts.map((a) => a.toJson()).toList(),
       'bookmarkedIds': _bookmarkedIds.toList(),
       'practicedWords': _practicedWords.map(
         (key, value) => MapEntry<String, List<String>>(key, value.toList()),
@@ -250,6 +311,87 @@ class SpeakoraStore extends ChangeNotifier {
       'customResources': _customResources.map((r) => r.toJson()).toList(),
     };
     await _storage.saveState(map);
+  }
+
+  AuthResult signIn({
+    required String email,
+    required String password,
+    required bool rememberMe,
+  }) {
+    final normalized = email.trim().toLowerCase();
+    UserAccount? match;
+    for (final account in _accounts) {
+      if (account.email == normalized) {
+        match = account;
+        break;
+      }
+    }
+    if (match == null) {
+      return const AuthResult.fail(
+        'No account found for that email. Switch to Create Account or try the demo login below.',
+      );
+    }
+    final digest = UserAccount.hashPassword(normalized, password);
+    if (match.passwordHash != digest) {
+      return const AuthResult.fail(
+        'Incorrect password. Please check your password and try again.',
+      );
+    }
+    _rememberMe = rememberMe;
+    _currentUserEmail = match.email;
+    notifyListeners();
+    _persist();
+    return const AuthResult.ok();
+  }
+
+  AuthResult registerAccount({
+    required String name,
+    required String email,
+    required String password,
+    required bool rememberMe,
+  }) {
+    final normalized = email.trim().toLowerCase();
+    final trimmedName = name.trim();
+    if (_accounts.any((a) => a.email == normalized)) {
+      return const AuthResult.fail(
+        'An account with this email already exists. Try signing in instead.',
+      );
+    }
+    final account = UserAccount(
+      name: trimmedName,
+      email: normalized,
+      passwordHash: UserAccount.hashPassword(normalized, password),
+    );
+    _accounts.add(account);
+    _rememberMe = rememberMe;
+    _currentUserEmail = account.email;
+    notifyListeners();
+    _persist();
+    return const AuthResult.ok();
+  }
+
+  AuthResult resetAccountPassword({
+    required String email,
+    required String newPassword,
+  }) {
+    final normalized = email.trim().toLowerCase();
+    final index = _accounts.indexWhere((a) => a.email == normalized);
+    if (index == -1) {
+      return const AuthResult.fail('No local account matches that email.');
+    }
+    _accounts[index] = _accounts[index].copyWith(
+      passwordHash: UserAccount.hashPassword(normalized, newPassword),
+    );
+    notifyListeners();
+    _persist();
+    return const AuthResult.ok();
+  }
+
+  void signOut() {
+    if (_currentUserEmail == null) return;
+    _currentUserEmail = null;
+    notifyListeners();
+    _persist();
   }
 
   void setThemeMode(ThemeMode mode) {
