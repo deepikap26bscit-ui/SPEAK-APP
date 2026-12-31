@@ -17,6 +17,7 @@ import 'package:speakora/screens/beginner_activities_screen.dart';
 import 'package:speakora/screens/daily_sentences_screen.dart';
 import 'package:speakora/screens/favourites_screen.dart';
 import 'package:speakora/screens/grammar_screen.dart';
+import 'package:speakora/screens/library_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/mcq_quiz_screen.dart';
 import 'package:speakora/screens/progress_screen.dart';
@@ -752,5 +753,48 @@ void main() {
     expect(find.text('88%'), findsOneWidget);
     expect(find.text('Vocabulary Quiz'), findsOneWidget);
     expect(find.text('7/8 · 88%'), findsOneWidget);
+  });
+
+  testWidgets('Library organizes resources into 4 clickable categories',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: MaterialApp(
+          home: Scaffold(body: LibraryScreen(onOpenResource: (_) {})),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Vocabulary'), findsWidgets);
+    expect(find.text('Pronunciation'), findsWidgets);
+    expect(find.text('Grammar'), findsWidgets);
+    expect(find.text('Speaking'), findsWidgets);
+
+    await tester.tap(find.text('Vocabulary').first);
+    await tester.pump();
+    expect(find.text('Vocabulary Builder'), findsOneWidget);
+    expect(find.text('Word of the Day'), findsOneWidget);
+
+    await tester.tap(find.text('Grammar').first);
+    await tester.pump();
+    expect(find.text('Basic English Grammar Hub'), findsOneWidget);
+    expect(find.text('All Grammar Lessons (12)'), findsOneWidget);
+
+    await tester.tap(find.text('Speaking').first);
+    await tester.pump();
+    expect(find.text('Speaking Practice (Microphone)'), findsOneWidget);
+    expect(find.text('Daily-Use English Sentences'), findsOneWidget);
+
+    await tester.tap(find.text('Pronunciation').first);
+    await tester.pump();
+    expect(find.text('Pronunciation Guide (Tricky Words)'), findsOneWidget);
+    expect(find.text('English Alphabet Audio (A–Z)'), findsOneWidget);
   });
 }
