@@ -2,11 +2,18 @@ import 'package:flutter/services.dart';
 
 const MethodChannel _channel = MethodChannel('com.example.speakora/tts');
 
-Future<bool> speakText(String text, {double rate = 0.85}) async {
+Future<bool> speakText(
+  String text, {
+  double rate = 0.85,
+  double pitch = 1.0,
+  String locale = 'en-US',
+}) async {
   try {
     final result = await _channel.invokeMethod<bool>('speak', <String, dynamic>{
       'text': text,
       'rate': rate,
+      'pitch': pitch,
+      'locale': locale,
     });
     return result ?? false;
   } on MissingPluginException {

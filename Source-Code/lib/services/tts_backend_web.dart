@@ -1,7 +1,12 @@
 import 'dart:js_interop';
 
 @JS('speakoraSpeak')
-external bool _speakoraSpeak(String text, double rate);
+external bool _speakoraSpeak(
+  String text,
+  double rate,
+  double pitch,
+  String locale,
+);
 
 @JS('speakoraPause')
 external void _speakoraPause();
@@ -12,9 +17,14 @@ external bool _speakoraResume();
 @JS('speakoraStop')
 external void _speakoraStop();
 
-Future<bool> speakText(String text, {double rate = 0.85}) async {
+Future<bool> speakText(
+  String text, {
+  double rate = 0.85,
+  double pitch = 1.0,
+  String locale = 'en-US',
+}) async {
   try {
-    return _speakoraSpeak(text, rate);
+    return _speakoraSpeak(text, rate, pitch, locale);
   } catch (_) {
     return false;
   }

@@ -29,6 +29,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var pendingText: String? = null
     private var pendingRate: Float = 0.85f
+    private var pendingPitch: Float = 1.0f
+    private var pendingLocale: String = "en-US"
 
     private var speechRecognizer: SpeechRecognizer? = null
     private var sttStatus: String = "idle"
@@ -48,16 +50,22 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                         val rate = (call.argument<Double>("rate") ?: 0.85)
                             .toFloat()
                             .coerceIn(0.4f, 1.8f)
+                        val pitch = (call.argument<Double>("pitch") ?: 1.0)
+                            .toFloat()
+                            .coerceIn(0.6f, 1.5f)
+                        val locale = call.argument<String>("locale") ?: "en-US"
                         if (text.isEmpty()) {
                             result.success(false)
                             return@setMethodCallHandler
                         }
                         if (ttsReady) {
-                            speakNow(text, rate)
+                            speakNow(text, rate, pitch, locale)
                             result.success(true)
                         } else {
                             pendingText = text
                             pendingRate = rate
+                            pendingPitch = pitch
+                            pendingLocale = locale
                             result.success(true)
                         }
                     }
@@ -340,14 +348,20 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
             }
             val queued = pendingText
             if (ttsReady && queued != null) {
-                speakNow(queued, pendingRate)
+                speakNow(queued, pendingRate, pendingPitch, pendingLocale)
                 pendingText = null
             }
         }
     }
 
-    private fun speakNow(text: String, rate: Float) {
+    private fun speakNow(text: String, rate: Float, pitch: Float, localeTag: String) {
+        val targetLocale = Locale.forLanguageTag(localeTag)
+        val res = tts?.setLanguage(targetLocale)
+        if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+            tts?.setLanguage(Locale.US)
+        }
         tts?.setSpeechRate(rate)
+        tts?.setPitch(pitch)
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "speakora_utterance")
     }
 

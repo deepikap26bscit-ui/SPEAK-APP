@@ -7,12 +7,15 @@ import '../models/practice_resource.dart';
 import '../models/session_log.dart';
 import '../models/user_account.dart';
 import '../services/notification_service.dart';
+import '../services/speech_service.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 
 class SpeakoraStore extends ChangeNotifier {
   SpeakoraStore({StorageService? storage})
       : _storage = storage ?? StorageService() {
     _ensureDemoAccount();
+    _syncSpeechService();
   }
 
   static const String demoEmail = 'learner@speakora.app';
@@ -22,6 +25,14 @@ class SpeakoraStore extends ChangeNotifier {
   final StorageService _storage;
 
   ThemeMode _themeMode = ThemeMode.system;
+  AppAccent _accentColor = AppAccent.indigo;
+  bool _largeText = false;
+  bool _soundEnabled = true;
+  double _speechSpeed = 1.0;
+  double _voicePitch = 1.0;
+  String _voiceAccent = 'en-US';
+  bool _autoPlayAudio = true;
+  bool _hapticsEnabled = true;
   int _dailyGoal = 3;
   final Set<String> _bookmarkedIds = <String>{};
   final Map<String, Set<String>> _practicedWords = <String, Set<String>>{};
@@ -67,6 +78,14 @@ class SpeakoraStore extends ChangeNotifier {
   bool _loaded = false;
 
   ThemeMode get themeMode => _themeMode;
+  AppAccent get accentColor => _accentColor;
+  bool get largeText => _largeText;
+  bool get soundEnabled => _soundEnabled;
+  double get speechSpeed => _speechSpeed;
+  double get voicePitch => _voicePitch;
+  String get voiceAccent => _voiceAccent;
+  bool get autoPlayAudio => _autoPlayAudio;
+  bool get hapticsEnabled => _hapticsEnabled;
   int get dailyGoal => _dailyGoal;
   bool get isLoaded => _loaded;
   String? get lastResourceId => _lastResourceId;
@@ -711,6 +730,22 @@ class SpeakoraStore extends ChangeNotifier {
       }
 
       _dailyVocabEnabled = (data['dailyVocabEnabled'] as bool?) ?? false;
+      _accentColor = AppAccent.fromKey(data['accentColor'] as String?);
+      _largeText = (data['largeText'] as bool?) ?? false;
+      _soundEnabled = (data['soundEnabled'] as bool?) ?? true;
+      _speechSpeed =
+          ((data['speechSpeed'] as num?)?.toDouble() ?? 1.0).clamp(0.6, 1.4);
+      _voicePitch =
+          ((data['voicePitch'] as num?)?.toDouble() ?? 1.0).clamp(0.75, 1.35);
+      final savedAccent = (data['voiceAccent'] as String?)?.trim();
+      if (savedAccent != null &&
+          const <String>{'en-US', 'en-GB', 'en-IN', 'en-AU'}
+              .contains(savedAccent)) {
+        _voiceAccent = savedAccent;
+      }
+      _autoPlayAudio = (data['autoPlayAudio'] as bool?) ?? true;
+      _hapticsEnabled = (data['hapticsEnabled'] as bool?) ?? true;
+      _syncSpeechService();
       _dailyVocabHour =
           ((data['dailyVocabHour'] as int?) ?? 8).clamp(0, 23);
       _dailyVocabMinute =
@@ -783,6 +818,14 @@ class SpeakoraStore extends ChangeNotifier {
   Future<void> _persist() async {
     final map = <String, dynamic>{
       'themeMode': _themeMode.name,
+      'accentColor': _accentColor.name,
+      'largeText': _largeText,
+      'soundEnabled': _soundEnabled,
+      'speechSpeed': _speechSpeed,
+      'voicePitch': _voicePitch,
+      'voiceAccent': _voiceAccent,
+      'autoPlayAudio': _autoPlayAudio,
+      'hapticsEnabled': _hapticsEnabled,
       'dailyGoal': _dailyGoal,
       'lastResourceId': _lastResourceId,
       'quizBestScore': _quizBestScore,
@@ -1104,6 +1147,114 @@ class SpeakoraStore extends ChangeNotifier {
     );
     notifyListeners();
     _persist();
+  }
+
+  void _syncSpeechService() {
+    SpeechService.configure(
+      enabled: _soundEnabled,
+      speedMultiplier: _speechSpeed,
+      pitch: _voicePitch,
+      locale: _voiceAccent,
+    );
+  }
+
+  void setAccentColor(AppAccent accent) {
+    if (_accentColor == accent) return;
+    _accentColor = accent;
+    notifyListeners();
+    _persist();
+  }
+
+  void setLargeText(bool enabled) {
+    if (_largeText == enabled) return;
+    _largeText = enabled;
+    notifyListeners();
+    _persist();
+  }
+
+  void setSoundEnabled(bool enabled) {
+    if (_soundEnabled == enabled) return;
+    _soundEnabled = enabled;
+    _syncSpeechService();
+    if (!enabled) {
+      SpeechService.stop();
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void setSpeechSpeed(double speed) {
+    final clamped = speed.clamp(0.6, 1.4);
+    if ((_speechSpeed - clamped).abs() < 0.001) return;
+    _speechSpeed = clamped;
+    _syncSpeechService();
+    notifyListeners();
+    _persist();
+  }
+
+  void setVoicePitch(double pitch) {
+    final clamped = pitch.clamp(0.75, 1.35);
+    if ((_voicePitch - clamped).abs() < 0.001) return;
+    _voicePitch = clamped;
+    _syncSpeechService();
+    notifyListeners();
+    _persist();
+  }
+
+  void setVoiceAccent(String locale) {
+    if (!const <String>{'en-US', 'en-GB', 'en-IN', 'en-AU'}.contains(locale)) {
+      return;
+    }
+    if (_voiceAccent == locale) return;
+    _voiceAccent = locale;
+    _syncSpeechService();
+    notifyListeners();
+    _persist();
+  }
+
+  void setAutoPlayAudio(bool enabled) {
+    if (_autoPlayAudio == enabled) return;
+    _autoPlayAudio = enabled;
+    notifyListeners();
+    _persist();
+  }
+
+  void setHapticsEnabled(bool enabled) {
+    if (_hapticsEnabled == enabled) return;
+    _hapticsEnabled = enabled;
+    notifyListeners();
+    _persist();
+  }
+
+  Future<void> resetPreferences() async {
+    _themeMode = ThemeMode.system;
+    _accentColor = AppAccent.indigo;
+    _largeText = false;
+    _soundEnabled = true;
+    _speechSpeed = 1.0;
+    _voicePitch = 1.0;
+    _voiceAccent = 'en-US';
+    _autoPlayAudio = true;
+    _hapticsEnabled = true;
+    _dailyGoal = 3;
+    _dailyVocabEnabled = false;
+    _dailyVocabHour = 8;
+    _dailyVocabMinute = 30;
+    _learningReminderEnabled = false;
+    _learningReminderHour = 19;
+    _learningReminderMinute = 0;
+    _streakAlertEnabled = false;
+    _streakAlertHour = 20;
+    _streakAlertMinute = 30;
+    _reminderDays
+      ..clear()
+      ..addAll(const <int>[1, 2, 3, 4, 5, 6, 7]);
+    _syncSpeechService();
+    await NotificationService.cancel(NotificationService.vocabReminderId);
+    await NotificationService.cancel(NotificationService.learningReminderId);
+    await NotificationService.cancel(NotificationService.streakReminderId);
+    notifyListeners();
+    await _persist();
   }
 
   Future<bool> setDailyVocabReminder({

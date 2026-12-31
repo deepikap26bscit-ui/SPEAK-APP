@@ -20,6 +20,7 @@ import 'screens/practice_hub_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/search_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/speaking_practice_screen.dart';
 import 'screens/word_of_the_day_screen.dart';
 import 'theme/app_theme.dart';
@@ -75,9 +76,21 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             scaffoldMessengerKey: _scaffoldMessengerKey,
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
+            theme: AppTheme.lightFor(_store.accentColor),
+            darkTheme: AppTheme.darkFor(_store.accentColor),
             themeMode: _store.themeMode,
+            builder: (context, child) {
+              if (!_store.largeText || child == null) {
+                return child ?? const SizedBox.shrink();
+              }
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(
+                  textScaler: const TextScaler.linear(1.12),
+                ),
+                child: child,
+              );
+            },
             home: AnimatedSwitcher(
               duration: const Duration(milliseconds: 280),
               child: _store.isSignedIn
@@ -243,6 +256,17 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          onLogout: _logoutAndRedirect,
+          onOpenNotifications: _openNotifications,
+        ),
+      ),
+    );
+  }
+
   void _openSearch([String initialQuery = '']) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -305,6 +329,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenBeginnerActivities: _openBeginnerActivities,
             onOpenFavourites: _openFavourites,
             onOpenNotifications: _openNotifications,
+            onOpenSettings: _openSettings,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -327,6 +352,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onLogout: _logoutAndRedirect,
             onOpenFavourites: _openFavourites,
             onOpenNotifications: _openNotifications,
+            onOpenSettings: _openSettings,
           ),
         ];
 
@@ -397,6 +423,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                     Navigator.of(context).pop();
                     _openNotifications();
                   },
+                  onOpenSettings: () {
+                    Navigator.of(context).pop();
+                    _openSettings();
+                  },
                   onOpenSearch: () {
                     Navigator.of(context).pop();
                     _openSearch();
@@ -437,6 +467,16 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    Tooltip(
+                                      message: 'Settings',
+                                      child: IconButton(
+                                        onPressed: _openSettings,
+                                        icon: const Icon(
+                                          Icons.settings_outlined,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
                                     Tooltip(
                                       message: 'Switch theme',
                                       child: IconButton.filledTonal(
@@ -530,6 +570,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onOpenBeginnerActivities,
     required this.onOpenFavourites,
     required this.onOpenNotifications,
+    required this.onOpenSettings,
     required this.onOpenSearch,
     required this.onCycleTheme,
     required this.onSignOut,
@@ -551,6 +592,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final VoidCallback onOpenBeginnerActivities;
   final VoidCallback onOpenFavourites;
   final VoidCallback onOpenNotifications;
+  final VoidCallback onOpenSettings;
   final VoidCallback onOpenSearch;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
@@ -698,6 +740,12 @@ class _SpeakoraDrawer extends StatelessWidget {
               selected: false,
               trailingText: '${store.activeRemindersCount}/3',
               onTap: onOpenNotifications,
+            ),
+            _DrawerNavTile(
+              icon: Icons.settings_rounded,
+              label: 'Settings (Sound & Theme)',
+              selected: false,
+              onTap: onOpenSettings,
             ),
             _DrawerNavTile(
               icon: Icons.auto_awesome_rounded,

@@ -16,12 +16,14 @@ class ProgressScreen extends StatelessWidget {
     this.onLogout,
     this.onOpenFavourites,
     this.onOpenNotifications,
+    this.onOpenSettings,
   });
 
   final ValueChanged<PracticeResource> onOpenResource;
   final VoidCallback? onLogout;
   final VoidCallback? onOpenFavourites;
   final VoidCallback? onOpenNotifications;
+  final VoidCallback? onOpenSettings;
 
   String _dayLabel(DateTime date) {
     const days = <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -991,6 +993,43 @@ class ProgressScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (onOpenSettings != null) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.teal.withValues(
+                            alpha: isDark ? 0.25 : 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.settings_rounded,
+                          size: 19,
+                          color: isDark
+                              ? Color.lerp(
+                                  AppColors.teal,
+                                  Colors.white,
+                                  0.35,
+                                )
+                              : AppColors.teal,
+                        ),
+                      ),
+                      title: Text(
+                        'Sound, Alerts & Theme Settings',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      subtitle: Text(
+                        '${store.soundEnabled ? 'Sound On' : 'Muted'} · ${store.activeRemindersCount}/3 alerts · ${store.accentColor.label}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: onOpenSettings,
+                    ),
+                    const Divider(height: 24),
+                  ],
                   Text(
                     'Appearance',
                     style: Theme.of(context).textTheme.labelLarge,

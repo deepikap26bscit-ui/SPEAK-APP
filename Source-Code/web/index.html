@@ -54,14 +54,15 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script>
-    window.speakoraSpeak = function (text, rate) {
+    window.speakoraSpeak = function (text, rate, pitch, locale) {
       if (!('speechSynthesis' in window)) {
         return false;
       }
       window.speechSynthesis.cancel();
       var utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
+      utterance.lang = (typeof locale === 'string' && locale.length > 0) ? locale : 'en-US';
       utterance.rate = typeof rate === 'number' ? rate : 0.85;
+      utterance.pitch = typeof pitch === 'number' ? pitch : 1.0;
       window.speechSynthesis.speak(utterance);
       return true;
     };

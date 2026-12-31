@@ -28,31 +28,105 @@ abstract final class AppColors {
   static const Color darkMuted = Color(0xFFA7A7BF);
 }
 
+enum AppAccent {
+  indigo(
+    label: 'Indigo',
+    lightPrimary: AppColors.indigo,
+    lightContainer: Color(0xFFE8E6FF),
+    lightOnContainer: Color(0xFF1E1A6B),
+    darkPrimary: Color(0xFF9396FA),
+    darkOnPrimary: Color(0xFF14124A),
+    darkContainer: Color(0xFF2B2D5C),
+    darkOnContainer: Color(0xFFE4E3FF),
+  ),
+  teal(
+    label: 'Teal',
+    lightPrimary: AppColors.teal,
+    lightContainer: Color(0xFFDDF5F1),
+    lightOnContainer: Color(0xFF06423B),
+    darkPrimary: Color(0xFF3CCAB6),
+    darkOnPrimary: Color(0xFF003730),
+    darkContainer: Color(0xFF113E39),
+    darkOnContainer: Color(0xFFA6F2E6),
+  ),
+  coral(
+    label: 'Coral',
+    lightPrimary: AppColors.coral,
+    lightContainer: Color(0xFFFDE9E4),
+    lightOnContainer: Color(0xFF5D1F12),
+    darkPrimary: Color(0xFFF2826A),
+    darkOnPrimary: Color(0xFF4B150A),
+    darkContainer: Color(0xFF4A2622),
+    darkOnContainer: Color(0xFFFFDAD2),
+  ),
+  violet(
+    label: 'Violet',
+    lightPrimary: AppColors.violet,
+    lightContainer: Color(0xFFEEE8FF),
+    lightOnContainer: Color(0xFF32116D),
+    darkPrimary: Color(0xFFB794F6),
+    darkOnPrimary: Color(0xFF281054),
+    darkContainer: Color(0xFF35245B),
+    darkOnContainer: Color(0xFFECE3FF),
+  );
+
+  const AppAccent({
+    required this.label,
+    required this.lightPrimary,
+    required this.lightContainer,
+    required this.lightOnContainer,
+    required this.darkPrimary,
+    required this.darkOnPrimary,
+    required this.darkContainer,
+    required this.darkOnContainer,
+  });
+
+  final String label;
+  final Color lightPrimary;
+  final Color lightContainer;
+  final Color lightOnContainer;
+  final Color darkPrimary;
+  final Color darkOnPrimary;
+  final Color darkContainer;
+  final Color darkOnContainer;
+
+  static AppAccent fromKey(String? key) {
+    for (final value in AppAccent.values) {
+      if (value.name == key) return value;
+    }
+    return AppAccent.indigo;
+  }
+}
+
 abstract final class AppTheme {
-  static ThemeData get light {
-    const scheme = ColorScheme(
+  static ThemeData get light => lightFor(AppAccent.indigo);
+
+  static ThemeData get dark => darkFor(AppAccent.indigo);
+
+  static ThemeData lightFor(AppAccent accent) {
+    final scheme = ColorScheme(
       brightness: Brightness.light,
-      primary: AppColors.indigo,
+      primary: accent.lightPrimary,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFFE8E6FF),
-      onPrimaryContainer: Color(0xFF1E1A6B),
+      primaryContainer: accent.lightContainer,
+      onPrimaryContainer: accent.lightOnContainer,
       secondary: AppColors.coral,
       onSecondary: Colors.white,
-      secondaryContainer: Color(0xFFFDE9E4),
-      onSecondaryContainer: Color(0xFF5D1F12),
+      secondaryContainer: const Color(0xFFFDE9E4),
+      onSecondaryContainer: const Color(0xFF5D1F12),
       tertiary: AppColors.teal,
       onTertiary: Colors.white,
-      tertiaryContainer: Color(0xFFDDF5F1),
-      onTertiaryContainer: Color(0xFF06423B),
-      error: Color(0xFFBA1A1A),
+      tertiaryContainer: const Color(0xFFDDF5F1),
+      onTertiaryContainer: const Color(0xFF06423B),
+      error: const Color(0xFFBA1A1A),
       onError: Colors.white,
-      errorContainer: Color(0xFFFFDAD6),
-      onErrorContainer: Color(0xFF410002),
+      errorContainer: const Color(0xFFFFDAD6),
+      onErrorContainer: const Color(0xFF410002),
       surface: AppColors.lightSurface,
       onSurface: AppColors.lightText,
       surfaceContainerHighest: AppColors.lightSurfaceSoft,
       onSurfaceVariant: AppColors.lightMuted,
-      outline: Color(0xFFD4CCC0),
+      outline: const Color(0xFFD4CCC0),
       outlineVariant: AppColors.lightBorder,
     );
 
@@ -92,13 +166,13 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.indigo, width: 1.5),
+          borderSide: BorderSide(color: accent.lightPrimary, width: 1.5),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.lightSurface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: const Color(0xFFE8E6FF),
+        indicatorColor: accent.lightContainer,
         elevation: 0,
         height: 70,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -106,20 +180,20 @@ abstract final class AppTheme {
           return TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.indigo : AppColors.lightMuted,
+            color: selected ? accent.lightPrimary : AppColors.lightMuted,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? AppColors.indigo : AppColors.lightMuted,
+            color: selected ? accent.lightPrimary : AppColors.lightMuted,
             size: 23,
           );
         }),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.lightSurface,
-        selectedColor: AppColors.indigo,
+        selectedColor: accent.lightPrimary,
         side: const BorderSide(color: AppColors.lightBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         labelStyle: const TextStyle(
@@ -151,30 +225,30 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData get dark {
-    const scheme = ColorScheme(
+  static ThemeData darkFor(AppAccent accent) {
+    final scheme = ColorScheme(
       brightness: Brightness.dark,
-      primary: Color(0xFF9396FA),
-      onPrimary: Color(0xFF14124A),
-      primaryContainer: Color(0xFF2B2D5C),
-      onPrimaryContainer: Color(0xFFE4E3FF),
-      secondary: Color(0xFFF2826A),
-      onSecondary: Color(0xFF4B150A),
-      secondaryContainer: Color(0xFF4A2622),
-      onSecondaryContainer: Color(0xFFFFDAD2),
-      tertiary: Color(0xFF3CCAB6),
-      onTertiary: Color(0xFF003730),
-      tertiaryContainer: Color(0xFF113E39),
-      onTertiaryContainer: Color(0xFFA6F2E6),
-      error: Color(0xFFFFB4AB),
-      onError: Color(0xFF690005),
-      errorContainer: Color(0xFF93000A),
-      onErrorContainer: Color(0xFFFFDAD6),
+      primary: accent.darkPrimary,
+      onPrimary: accent.darkOnPrimary,
+      primaryContainer: accent.darkContainer,
+      onPrimaryContainer: accent.darkOnContainer,
+      secondary: const Color(0xFFF2826A),
+      onSecondary: const Color(0xFF4B150A),
+      secondaryContainer: const Color(0xFF4A2622),
+      onSecondaryContainer: const Color(0xFFFFDAD2),
+      tertiary: const Color(0xFF3CCAB6),
+      onTertiary: const Color(0xFF003730),
+      tertiaryContainer: const Color(0xFF113E39),
+      onTertiaryContainer: const Color(0xFFA6F2E6),
+      error: const Color(0xFFFFB4AB),
+      onError: const Color(0xFF690005),
+      errorContainer: const Color(0xFF93000A),
+      onErrorContainer: const Color(0xFFFFDAD6),
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkText,
       surfaceContainerHighest: AppColors.darkSurfaceSoft,
       onSurfaceVariant: AppColors.darkMuted,
-      outline: Color(0xFF3A3F5C),
+      outline: const Color(0xFF3A3F5C),
       outlineVariant: AppColors.darkBorder,
     );
 
@@ -214,13 +288,13 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF9396FA), width: 1.5),
+          borderSide: BorderSide(color: accent.darkPrimary, width: 1.5),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.darkSurface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: const Color(0xFF2B2D5C),
+        indicatorColor: accent.darkContainer,
         elevation: 0,
         height: 70,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -228,20 +302,20 @@ abstract final class AppTheme {
           return TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? const Color(0xFF9396FA) : AppColors.darkMuted,
+            color: selected ? accent.darkPrimary : AppColors.darkMuted,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? const Color(0xFF9396FA) : AppColors.darkMuted,
+            color: selected ? accent.darkPrimary : AppColors.darkMuted,
             size: 23,
           );
         }),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.darkSurface,
-        selectedColor: const Color(0xFF9396FA),
+        selectedColor: accent.darkPrimary,
         side: const BorderSide(color: AppColors.darkBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         labelStyle: const TextStyle(
@@ -249,10 +323,10 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w600,
           color: AppColors.darkText,
         ),
-        secondaryLabelStyle: const TextStyle(
+        secondaryLabelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF14124A),
+          color: accent.darkOnPrimary,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),

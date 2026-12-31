@@ -29,6 +29,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenBeginnerActivities,
     required this.onOpenFavourites,
     this.onOpenNotifications,
+    this.onOpenSettings,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -50,6 +51,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenBeginnerActivities;
   final VoidCallback onOpenFavourites;
   final VoidCallback? onOpenNotifications;
+  final VoidCallback? onOpenSettings;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -287,6 +289,21 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
+                      if (widget.onOpenSettings != null) ...[
+                        Tooltip(
+                          message: 'Settings (Sound, Alerts & Theme)',
+                          child: IconButton.filledTonal(
+                            onPressed: widget.onOpenSettings,
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.surface,
+                              foregroundColor: colors.onSurface,
+                              side: BorderSide(color: colors.outlineVariant),
+                            ),
+                            icon: const Icon(Icons.settings_outlined, size: 20),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Tooltip(
                         message: 'About SPEAKORA',
                         child: IconButton.filledTonal(

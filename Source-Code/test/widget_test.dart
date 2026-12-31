@@ -23,7 +23,10 @@ import 'package:speakora/screens/mcq_quiz_screen.dart';
 import 'package:speakora/screens/notifications_screen.dart';
 import 'package:speakora/screens/progress_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
+import 'package:speakora/screens/settings_screen.dart';
 import 'package:speakora/screens/speaking_practice_screen.dart';
+import 'package:speakora/services/speech_service.dart';
+import 'package:speakora/theme/app_theme.dart';
 
 SpeakoraStore _signedInStore() {
   final store = SpeakoraStore();
@@ -917,5 +920,125 @@ void main() {
     // Last active day (Saturday, 6) cannot be turned off.
     expect(store.toggleReminderDay(6), isFalse);
     expect(store.reminderDays, equals(<int>{6}));
+  });
+
+  testWidgets(
+      'Settings screen updates sound, notifications, theme, goal and resets defaults',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(
+          home: SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Sound & Audio'), findsOneWidget);
+    expect(find.text('Notifications & Reminders'), findsOneWidget);
+    expect(find.text('Theme & Appearance'), findsOneWidget);
+
+    // Sound controls
+    await tester.tap(find.byKey(const ValueKey('accent_voice_en-GB')));
+    await tester.pump();
+    expect(store.voiceAccent, 'en-GB');
+    expect(SpeechService.locale, 'en-GB');
+
+    await tester.tap(find.byKey(const ValueKey('speed_fast')));
+    await tester.pump();
+    expect(store.speechSpeed, closeTo(1.25, 0.01));
+    expect(SpeechService.speedMultiplier, closeTo(1.25, 0.01));
+
+    await tester.tap(find.byKey(const ValueKey('switch_autoplay_audio')));
+    await tester.pump();
+    expect(store.autoPlayAudio, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('switch_haptics_enabled')));
+    await tester.pump();
+    expect(store.hapticsEnabled, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('switch_sound_enabled')));
+    await tester.pump();
+    expect(store.soundEnabled, isFalse);
+    expect(SpeechService.isEnabled, isFalse);
+
+    // Test Voice & Stop Audio handle muted state cleanly
+    await tester.ensureVisible(find.byKey(const ValueKey('btn_test_voice')));
+    await tester.tap(find.byKey(const ValueKey('btn_test_voice')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('btn_stop_voice')));
+    await tester.pump();
+
+    // Notification switches & test alert
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('switch_settings_vocab')),
+    );
+    await tester.tap(find.byKey(const ValueKey('switch_settings_vocab')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('switch_settings_learning')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('switch_settings_streak')));
+    await tester.pump();
+    expect(store.activeRemindersCount, 3);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('btn_send_test_notif')),
+    );
+    await tester.tap(find.byKey(const ValueKey('btn_send_test_notif')));
+    await tester.pump();
+    expect(store.notificationHistory.length, 1);
+
+    // Theme controls
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.tap(find.text('Dark'));
+    await tester.pump();
+    expect(store.themeMode, ThemeMode.dark);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('theme_accent_teal')));
+    await tester.tap(find.byKey(const ValueKey('theme_accent_teal')));
+    await tester.pump();
+    expect(store.accentColor, AppAccent.teal);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('switch_large_text')));
+    await tester.tap(find.byKey(const ValueKey('switch_large_text')));
+    await tester.pump();
+    expect(store.largeText, isTrue);
+
+    // Daily goal
+    final initialGoal = store.dailyGoal;
+    await tester.ensureVisible(find.byKey(const ValueKey('goal_inc')));
+    await tester.tap(find.byKey(const ValueKey('goal_inc')));
+    await tester.pump();
+    expect(store.dailyGoal, initialGoal + 1);
+
+    await tester.tap(find.byKey(const ValueKey('goal_dec')));
+    await tester.pump();
+    expect(store.dailyGoal, initialGoal);
+
+    // Reset Settings to Default dialog
+    await tester.ensureVisible(find.text('Reset Settings to Default'));
+    await tester.tap(find.text('Reset Settings to Default'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.text('Reset Settings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(store.soundEnabled, isTrue);
+    expect(store.voiceAccent, 'en-US');
+    expect(store.speechSpeed, closeTo(1.0, 0.01));
+    expect(store.autoPlayAudio, isTrue);
+    expect(store.hapticsEnabled, isTrue);
+    expect(store.themeMode, ThemeMode.system);
+    expect(store.accentColor, AppAccent.indigo);
+    expect(store.largeText, isFalse);
+    expect(store.activeRemindersCount, 0);
   });
 }
