@@ -1,0 +1,413 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/app_constants.dart';
+import '../data/practice_resources.dart';
+import '../models/practice_resource.dart';
+import '../models/session_log.dart';
+import '../services/storage_service.dart';
+
+class SpeakoraStore extends ChangeNotifier {
+  SpeakoraStore({StorageService? storage})
+      : _storage = storage ?? StorageService();
+
+  final StorageService _storage;
+
+  ThemeMode _themeMode = ThemeMode.system;
+  int _dailyGoal = 3;
+  final Set<String> _bookmarkedIds = <String>{};
+  final Map<String, Set<String>> _practicedWords = <String, Set<String>>{};
+  final Map<String, ConfidenceLevel> _confidenceByResource =
+      <String, ConfidenceLevel>{};
+  final Map<String, String> _notesByResource = <String, String>{};
+  final List<PracticeSessionLog> _sessions = <PracticeSessionLog>[];
+  final List<PracticeResource> _customResources = <PracticeResource>[];
+  String? _lastResourceId;
+  int _quizBestScore = 0;
+  int _quizAttempts = 0;
+  int _quizTotalCorrect = 0;
+  bool _loaded = false;
+
+  ThemeMode get themeMode => _themeMode;
+  int get dailyGoal => _dailyGoal;
+  bool get isLoaded => _loaded;
+  String? get lastResourceId => _lastResourceId;
+  int get quizBestScore => _quizBestScore;
+  int get quizAttempts => _quizAttempts;
+  int get quizTotalCorrect => _quizTotalCorrect;
+
+  List<PracticeResource> get allResources =>
+      <PracticeResource>[..._customResources, ...curatedResources];
+
+  List<PracticeResource> get customResources =>
+      List<PracticeResource>.unmodifiable(_customResources);
+
+  List<PracticeResource> get bookmarkedResources => allResources
+      .where((resource) => _bookmarkedIds.contains(resource.id))
+      .toList();
+
+  List<PracticeSessionLog> get recentSessions =>
+      List<PracticeSessionLog>.unmodifiable(_sessions);
+
+  int get bookmarkCount =>
+      allResources.where((r) => _bookmarkedIds.contains(r.id)).length;
+
+  int get masteredCount => _confidenceByResource.values
+      .where((c) => c == ConfidenceLevel.mastered)
+      .length;
+
+  int get totalWordsPracticed {
+    var total = 0;
+    for (final set in _practicedWords.values) {
+      total += set.length;
+    }
+    return total;
+  }
+
+  int get totalXp =>
+      (totalWordsPracticed * AppConstants.xpPerWord) +
+      (_sessions.length * AppConstants.xpPerSession) +
+      (_quizTotalCorrect * AppConstants.xpPerQuizCorrect);
+
+  int get currentLevel => (totalXp ~/ AppConstants.xpPerLevel) + 1;
+
+  double get levelProgress =>
+      (totalXp % AppConstants.xpPerLevel) / AppConstants.xpPerLevel;
+
+  int get todaySessionCount {
+    final now = DateTime.now();
+    return _sessions.where((s) => _isSameDay(s.completedAt, now)).length;
+  }
+
+  double get dailyGoalProgress =>
+      _dailyGoal <= 0 ? 0 : (todaySessionCount / _dailyGoal).clamp(0.0, 1.0);
+
+  int get streakDays {
+    if (_sessions.isEmpty) return 0;
+    final practiceDays = <DateTime>{
+      for (final log in _sessions)
+        DateTime(log.completedAt.year, log.completedAt.month, log.completedAt.day),
+    };
+    final now = DateTime.now();
+    var cursor = DateTime(now.year, now.month, now.day);
+    if (!practiceDays.contains(cursor)) {
+      final yesterday = cursor.subtract(const Duration(days: 1));
+      if (!practiceDays.contains(yesterday)) {
+        return 0;
+      }
+      cursor = yesterday;
+    }
+    var streak = 0;
+    while (practiceDays.contains(cursor)) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
+  List<int> get last7DaysCounts {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return List<int>.generate(7, (index) {
+      final day = today.subtract(Duration(days: 6 - index));
+      return _sessions.where((s) => _isSameDay(s.completedAt, day)).length;
+    });
+  }
+
+  PracticeResource? resourceById(String? id) {
+    if (id == null) return null;
+    for (final item in allResources) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  PracticeResource get continueResource =>
+      resourceById(_lastResourceId) ?? curatedResources.first;
+
+  bool isBookmarked(String resourceId) => _bookmarkedIds.contains(resourceId);
+
+  bool isWordPracticed(String resourceId, String word) =>
+      _practicedWords[resourceId]?.contains(word) ?? false;
+
+  int practicedWordCount(String resourceId) =>
+      _practicedWords[resourceId]?.length ?? 0;
+
+  double resourceProgress(PracticeResource resource) {
+    if (resource.words.isEmpty) {
+      return confidenceFor(resource.id) == ConfidenceLevel.mastered ? 1.0 : 0.0;
+    }
+    return (practicedWordCount(resource.id) / resource.words.length)
+        .clamp(0.0, 1.0);
+  }
+
+  ConfidenceLevel? confidenceFor(String resourceId) =>
+      _confidenceByResource[resourceId];
+
+  String noteFor(String resourceId) => _notesByResource[resourceId] ?? '';
+
+  int completedCountInCategory(ResourceCategory category) {
+    return allResources.where((resource) {
+      if (resource.category != category) return false;
+      final conf = confidenceFor(resource.id);
+      return conf == ConfidenceLevel.mastered ||
+          resourceProgress(resource) >= 1.0;
+    }).length;
+  }
+
+  int totalCountInCategory(ResourceCategory category) =>
+      allResources.where((r) => r.category == category).length;
+
+  Future<void> load() async {
+    final data = await _storage.loadState();
+    if (data != null) {
+      _themeMode = _parseThemeMode(data['themeMode'] as String?);
+      _dailyGoal = ((data['dailyGoal'] as int?) ?? 3).clamp(1, 10);
+      _lastResourceId = data['lastResourceId'] as String?;
+      _quizBestScore = (data['quizBestScore'] as int?) ?? 0;
+      _quizAttempts = (data['quizAttempts'] as int?) ?? 0;
+      _quizTotalCorrect = (data['quizTotalCorrect'] as int?) ?? 0;
+
+      final rawBookmarks = data['bookmarkedIds'] as List<dynamic>?;
+      if (rawBookmarks != null) {
+        _bookmarkedIds
+          ..clear()
+          ..addAll(rawBookmarks.map((e) => e.toString()));
+      }
+
+      final rawWords = data['practicedWords'] as Map<String, dynamic>?;
+      if (rawWords != null) {
+        _practicedWords.clear();
+        rawWords.forEach((key, value) {
+          if (value is List<dynamic>) {
+            _practicedWords[key] = value.map((e) => e.toString()).toSet();
+          }
+        });
+      }
+
+      final rawConfidence =
+          data['confidenceByResource'] as Map<String, dynamic>?;
+      if (rawConfidence != null) {
+        _confidenceByResource.clear();
+        rawConfidence.forEach((key, value) {
+          final parsed = ConfidenceLevel.fromKey(value as String?);
+          if (parsed != null) {
+            _confidenceByResource[key] = parsed;
+          }
+        });
+      }
+
+      final rawNotes = data['notesByResource'] as Map<String, dynamic>?;
+      if (rawNotes != null) {
+        _notesByResource.clear();
+        rawNotes.forEach((key, value) {
+          _notesByResource[key] = value.toString();
+        });
+      }
+
+      final rawSessions = data['sessions'] as List<dynamic>?;
+      if (rawSessions != null) {
+        _sessions
+          ..clear()
+          ..addAll(
+            rawSessions
+                .whereType<Map<String, dynamic>>()
+                .map(PracticeSessionLog.fromJson),
+          );
+      }
+
+      final rawCustom = data['customResources'] as List<dynamic>?;
+      if (rawCustom != null) {
+        _customResources
+          ..clear()
+          ..addAll(
+            rawCustom
+                .whereType<Map<String, dynamic>>()
+                .map(PracticeResource.fromJson),
+          );
+      }
+    }
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _persist() async {
+    final map = <String, dynamic>{
+      'themeMode': _themeMode.name,
+      'dailyGoal': _dailyGoal,
+      'lastResourceId': _lastResourceId,
+      'quizBestScore': _quizBestScore,
+      'quizAttempts': _quizAttempts,
+      'quizTotalCorrect': _quizTotalCorrect,
+      'bookmarkedIds': _bookmarkedIds.toList(),
+      'practicedWords': _practicedWords.map(
+        (key, value) => MapEntry<String, List<String>>(key, value.toList()),
+      ),
+      'confidenceByResource': _confidenceByResource.map(
+        (key, value) => MapEntry<String, String>(key, value.name),
+      ),
+      'notesByResource': _notesByResource,
+      'sessions': _sessions.take(100).map((s) => s.toJson()).toList(),
+      'customResources': _customResources.map((r) => r.toJson()).toList(),
+    };
+    await _storage.saveState(map);
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+    _persist();
+  }
+
+  void cycleThemeMode() {
+    final next = switch (_themeMode) {
+      ThemeMode.system => ThemeMode.light,
+      ThemeMode.light => ThemeMode.dark,
+      ThemeMode.dark => ThemeMode.system,
+    };
+    setThemeMode(next);
+  }
+
+  void setDailyGoal(int goal) {
+    final clamped = goal.clamp(1, 10);
+    if (_dailyGoal == clamped) return;
+    _dailyGoal = clamped;
+    notifyListeners();
+    _persist();
+  }
+
+  void markLastOpened(String resourceId) {
+    if (_lastResourceId == resourceId) return;
+    _lastResourceId = resourceId;
+    notifyListeners();
+    _persist();
+  }
+
+  void toggleBookmark(String resourceId) {
+    if (_bookmarkedIds.contains(resourceId)) {
+      _bookmarkedIds.remove(resourceId);
+    } else {
+      _bookmarkedIds.add(resourceId);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void toggleWordPracticed(String resourceId, String word) {
+    final set = _practicedWords.putIfAbsent(resourceId, () => <String>{});
+    if (set.contains(word)) {
+      set.remove(word);
+    } else {
+      set.add(word);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void setConfidence(String resourceId, ConfidenceLevel level) {
+    _confidenceByResource[resourceId] = level;
+    notifyListeners();
+    _persist();
+  }
+
+  void saveNote(String resourceId, String note) {
+    final trimmed = note.trim();
+    if (trimmed.isEmpty) {
+      _notesByResource.remove(resourceId);
+    } else {
+      _notesByResource[resourceId] = trimmed;
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void logSession({
+    required PracticeResource resource,
+    required ConfidenceLevel confidence,
+  }) {
+    _confidenceByResource[resource.id] = confidence;
+    _lastResourceId = resource.id;
+    final log = PracticeSessionLog(
+      id: 'sess_${DateTime.now().millisecondsSinceEpoch}',
+      resourceId: resource.id,
+      resourceTitle: resource.title,
+      ipaSymbol: resource.ipaSymbol,
+      category: resource.category,
+      confidence: confidence,
+      completedAt: DateTime.now(),
+      wordsPracticed: practicedWordCount(resource.id),
+    );
+    _sessions.insert(0, log);
+    notifyListeners();
+    _persist();
+  }
+
+  void recordQuizResult(int score) {
+    _quizAttempts++;
+    _quizTotalCorrect += score;
+    if (score > _quizBestScore) {
+      _quizBestScore = score;
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void addCustomResource(PracticeResource resource) {
+    _customResources.insert(0, resource);
+    _bookmarkedIds.add(resource.id);
+    notifyListeners();
+    _persist();
+  }
+
+  void deleteCustomResource(String resourceId) {
+    _customResources.removeWhere((r) => r.id == resourceId);
+    _bookmarkedIds.remove(resourceId);
+    _practicedWords.remove(resourceId);
+    _confidenceByResource.remove(resourceId);
+    _notesByResource.remove(resourceId);
+    if (_lastResourceId == resourceId) {
+      _lastResourceId = null;
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  Future<void> resetProgress() async {
+    _bookmarkedIds.clear();
+    _practicedWords.clear();
+    _confidenceByResource.clear();
+    _notesByResource.clear();
+    _sessions.clear();
+    _lastResourceId = null;
+    _quizBestScore = 0;
+    _quizAttempts = 0;
+    _quizTotalCorrect = 0;
+    notifyListeners();
+    await _persist();
+  }
+
+  static ThemeMode _parseThemeMode(String? raw) {
+    return switch (raw) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+  }
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
+class SpeakoraScope extends InheritedNotifier<SpeakoraStore> {
+  const SpeakoraScope({
+    super.key,
+    required SpeakoraStore store,
+    required super.child,
+  }) : super(notifier: store);
+
+  static SpeakoraStore of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<SpeakoraScope>();
+    assert(scope != null, 'SpeakoraScope not found in widget tree.');
+    return scope!.notifier!;
+  }
+}
