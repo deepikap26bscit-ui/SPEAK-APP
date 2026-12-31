@@ -33,6 +33,7 @@ class SpeakoraStore extends ChangeNotifier {
   final Set<String> _bookmarkedVocabIds = <String>{};
   final Set<String> _learnedPronunciationIds = <String>{};
   final Set<String> _bookmarkedPronunciationIds = <String>{};
+  final Set<String> _learnedDailyWordIds = <String>{};
   final List<UserAccount> _accounts = <UserAccount>[];
   String? _currentUserEmail;
   bool _rememberMe = true;
@@ -154,6 +155,27 @@ class SpeakoraStore extends ChangeNotifier {
     }
     notifyListeners();
     _persist();
+  }
+
+  int get learnedDailyWordCount => _learnedDailyWordIds.length;
+
+  bool isDailyWordLearned(String id) => _learnedDailyWordIds.contains(id);
+
+  void toggleDailyWordLearned(String id) {
+    if (_learnedDailyWordIds.contains(id)) {
+      _learnedDailyWordIds.remove(id);
+    } else {
+      _learnedDailyWordIds.add(id);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void markDailyWordLearned(String id) {
+    if (_learnedDailyWordIds.add(id)) {
+      notifyListeners();
+      _persist();
+    }
   }
 
   void _ensureDemoAccount() {
@@ -395,6 +417,13 @@ class SpeakoraStore extends ChangeNotifier {
           ..addAll(rawPronSaved.map((e) => e.toString()));
       }
 
+      final rawDailyLearned = data['learnedDailyWordIds'] as List<dynamic>?;
+      if (rawDailyLearned != null) {
+        _learnedDailyWordIds
+          ..clear()
+          ..addAll(rawDailyLearned.map((e) => e.toString()));
+      }
+
       final rawAccounts = data['accounts'] as List<dynamic>?;
       if (rawAccounts != null) {
         _accounts
@@ -448,6 +477,7 @@ class SpeakoraStore extends ChangeNotifier {
       'bookmarkedVocabIds': _bookmarkedVocabIds.toList(),
       'learnedPronunciationIds': _learnedPronunciationIds.toList(),
       'bookmarkedPronunciationIds': _bookmarkedPronunciationIds.toList(),
+      'learnedDailyWordIds': _learnedDailyWordIds.toList(),
     };
     await _storage.saveState(map);
   }

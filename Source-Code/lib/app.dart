@@ -12,6 +12,7 @@ import 'screens/login_screen.dart';
 import 'screens/practice_hub_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
+import 'screens/word_of_the_day_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/speakora_logo.dart';
 
@@ -163,6 +164,14 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openWordOfTheDay() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const WordOfTheDayScreen(),
+      ),
+    );
+  }
+
   void _selectTab(int index) {
     setState(() => _selectedIndex = index);
   }
@@ -216,6 +225,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenAlphabet: _openAlphabet,
             onOpenVocabulary: _openVocabulary,
             onOpenPronunciation: _openPronunciation,
+            onOpenWordOfTheDay: _openWordOfTheDay,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -271,6 +281,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                   onOpenPronunciation: () {
                     Navigator.of(context).pop();
                     _openPronunciation();
+                  },
+                  onOpenWordOfTheDay: () {
+                    Navigator.of(context).pop();
+                    _openWordOfTheDay();
                   },
                   onCycleTheme: store.cycleThemeMode,
                   onSignOut: _logoutAndRedirect,
@@ -392,6 +406,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onOpenAlphabet,
     required this.onOpenVocabulary,
     required this.onOpenPronunciation,
+    required this.onOpenWordOfTheDay,
     required this.onCycleTheme,
     required this.onSignOut,
     required this.themeMode,
@@ -403,6 +418,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final VoidCallback onOpenAlphabet;
   final VoidCallback onOpenVocabulary;
   final VoidCallback onOpenPronunciation;
+  final VoidCallback onOpenWordOfTheDay;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
   final ThemeMode themeMode;
@@ -527,6 +543,13 @@ class _SpeakoraDrawer extends StatelessWidget {
               label: 'Home',
               selected: selectedIndex == 0,
               onTap: () => onSelectTab(0),
+            ),
+            _DrawerNavTile(
+              icon: Icons.auto_awesome_rounded,
+              label: 'Word of the Day',
+              selected: false,
+              trailingText: '31',
+              onTap: onOpenWordOfTheDay,
             ),
             _DrawerNavTile(
               icon: Icons.sort_by_alpha_rounded,

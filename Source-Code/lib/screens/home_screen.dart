@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../data/practice_resources.dart';
+import '../data/word_of_the_day_data.dart';
 import '../models/practice_resource.dart';
 import '../providers/speakora_store.dart';
+import '../services/speech_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/resource_card.dart';
 import '../widgets/speakora_logo.dart';
@@ -16,6 +20,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenAlphabet,
     required this.onOpenVocabulary,
     required this.onOpenPronunciation,
+    required this.onOpenWordOfTheDay,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -28,6 +33,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenAlphabet;
   final VoidCallback onOpenVocabulary;
   final VoidCallback onOpenPronunciation;
+  final VoidCallback onOpenWordOfTheDay;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -41,11 +47,30 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _searchCtrl = TextEditingController();
+  bool _wotdSpeaking = false;
+  Timer? _wotdTimer;
 
   @override
   void dispose() {
+    _wotdTimer?.cancel();
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _speakDailyWord(
+    DailyWordEntry entry, {
+    required String spokenText,
+    double rate = 0.85,
+  }) async {
+    _wotdTimer?.cancel();
+    setState(() => _wotdSpeaking = true);
+    SpeakoraScope.of(context).markDailyWordLearned(entry.id);
+    await SpeechService.speak(spokenText, rate: rate);
+    _wotdTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) {
+        setState(() => _wotdSpeaking = false);
+      }
+    });
   }
 
   String _greeting() {
@@ -124,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final daily = dailyFocusResource();
+    final wordOfDay = todayWordOfTheDay();
     final resume = store.continueResource;
 
     return SafeArea(
@@ -254,6 +280,32 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ── Daily Word of the Day Card (1 new word every day!) ──
+                  _WordOfTheDayCard(
+                    entry: wordOfDay,
+                    dateLabel: formatShortDate(DateTime.now()),
+                    isSpeaking: _wotdSpeaking,
+                    isLearned: store.isDailyWordLearned(wordOfDay.id),
+                    learnedTotal: store.learnedDailyWordCount,
+                    onListen: () => _speakDailyWord(
+                      wordOfDay,
+                      spokenText: wordOfDay.spokenWord,
+                    ),
+                    onListenSlow: () => _speakDailyWord(
+                      wordOfDay,
+                      spokenText: wordOfDay.spokenWord,
+                      rate: 0.58,
+                    ),
+                    onListenExample: () => _speakDailyWord(
+                      wordOfDay,
+                      spokenText: wordOfDay.spokenExample,
+                    ),
+                    onToggleLearned: () =>
+                        store.toggleDailyWordLearned(wordOfDay.id),
+                    onOpenHistory: widget.onOpenWordOfTheDay,
                   ),
                   const SizedBox(height: 16),
 
@@ -727,6 +779,268 @@ class _WelcomeHeroCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _WordOfTheDayCard extends StatelessWidget {
+  const _WordOfTheDayCard({
+    required this.entry,
+    required this.dateLabel,
+    required this.isSpeaking,
+    required this.isLearned,
+    required this.learnedTotal,
+    required this.onListen,
+    required this.onListenSlow,
+    required this.onListenExample,
+    required this.onToggleLearned,
+    required this.onOpenHistory,
+  });
+
+  final DailyWordEntry entry;
+  final String dateLabel;
+  final bool isSpeaking;
+  final bool isLearned;
+  final int learnedTotal;
+  final VoidCallback onListen;
+  final VoidCallback onListenSlow;
+  final VoidCallback onListenExample;
+  final VoidCallback onToggleLearned;
+  final VoidCallback onOpenHistory;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = entry.accentColor;
+    final fg = isDark ? Color.lerp(accent, Colors.white, 0.36)! : accent;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: accent.withValues(alpha: isDark ? 0.45 : 0.25),
+          width: isSpeaking ? 1.8 : 1.1,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: isDark ? 0.24 : 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.auto_awesome_rounded, size: 13, color: fg),
+                      const SizedBox(width: 5),
+                      Text(
+                        'WORD OF THE DAY · $dateLabel',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                          color: fg,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: onOpenHistory,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'All 31 ($learnedTotal)',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              entry.word,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineMedium
+                                  ?.copyWith(fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              entry.partOfSpeech,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${entry.phoneticGuide}  ·  ${entry.ipa}',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: fg,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: isLearned ? 'Learned' : 'Mark learned',
+                  onPressed: onToggleLearned,
+                  icon: Icon(
+                    isLearned
+                        ? Icons.check_circle_rounded
+                        : Icons.check_circle_outline_rounded,
+                    color: isLearned
+                        ? (isDark ? const Color(0xFF3CCAB6) : AppColors.teal)
+                        : colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              entry.meaning,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurface,
+                    fontSize: 14.5,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                '"${entry.example}"',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontStyle: FontStyle.italic,
+                      fontSize: 12.5,
+                      height: 1.35,
+                    ),
+              ),
+            ),
+            if (isSpeaking) ...[
+              const SizedBox(height: 10),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedWaveform(
+                    active: true,
+                    barCount: 6,
+                    height: 16,
+                    barWidth: 2.5,
+                    spacing: 2,
+                    color: accent,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Playing audio...',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: onListen,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 9,
+                    ),
+                  ),
+                  icon: const Icon(Icons.volume_up_rounded, size: 18),
+                  label: const Text('Listen'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onListenSlow,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 9,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.slow_motion_video_rounded, size: 17),
+                  label: const Text('Slow'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onListenExample,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 9,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.record_voice_over_rounded, size: 17),
+                  label: const Text('Example'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

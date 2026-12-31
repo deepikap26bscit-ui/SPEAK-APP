@@ -5,6 +5,7 @@ import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/data/alphabet_data.dart';
 import 'package:speakora/data/pronunciation_words_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
+import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
 
 SpeakoraStore _signedInStore() {
@@ -315,5 +316,45 @@ void main() {
 
     expect(store.isPronunciationLearned('pron_wednesday'), isTrue);
     expect(find.text('1 of 20 words practiced'), findsOneWidget);
+  });
+
+  test('Word of the Day rotates a unique English word every day', () {
+    expect(dailyWordEntries.length, 31);
+    final uniqueWords = dailyWordEntries.map((e) => e.word).toSet();
+    expect(uniqueWords.length, 31);
+
+    final day1 = wordOfTheDayFor(DateTime(2026, 12, 31));
+    final day2 = wordOfTheDayFor(DateTime(2027, 1, 1));
+    expect(day1.word, isNot(equals(day2.word)));
+
+    for (final entry in dailyWordEntries) {
+      expect(entry.meaning.isNotEmpty, isTrue);
+      expect(entry.ipa.isNotEmpty, isTrue);
+      expect(entry.phoneticGuide.isNotEmpty, isTrue);
+      expect(entry.example.isNotEmpty, isTrue);
+      expect(entry.memoryTip.isNotEmpty, isTrue);
+    }
+  });
+
+  testWidgets('Homepage renders Word of the Day with working Listen button',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final today = todayWordOfTheDay();
+    final store = _signedInStore();
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+
+    expect(find.text(today.word), findsOneWidget);
+    expect(find.text(today.meaning), findsOneWidget);
+    expect(find.text('Listen'), findsOneWidget);
+
+    await tester.tap(find.text('Listen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(store.isDailyWordLearned(today.id), isTrue);
   });
 }
