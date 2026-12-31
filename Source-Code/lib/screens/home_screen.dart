@@ -24,6 +24,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenListening,
     required this.onOpenSpeaking,
     required this.onOpenGrammar,
+    required this.onOpenDailySentences,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -40,6 +41,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenListening;
   final VoidCallback onOpenSpeaking;
   final VoidCallback onOpenGrammar;
+  final VoidCallback onOpenDailySentences;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -323,6 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onOpenListening: widget.onOpenListening,
                     onOpenSpeaking: widget.onOpenSpeaking,
                     onOpenGrammar: widget.onOpenGrammar,
+                    onOpenDailySentences: widget.onOpenDailySentences,
                     onOpenLibrary: () => widget.onSelectCategory(null),
                     onOpenPairs: () => widget.onGoToPracticeTab(0),
                     onOpenQuiz: () => widget.onGoToPracticeTab(1),
@@ -428,10 +431,35 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  _GrammarFeatureCard(
-                    completedCount: store.completedGrammarCount,
-                    onTap: widget.onOpenGrammar,
-                  ),
+                  if (width >= 760)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _GrammarFeatureCard(
+                            completedCount: store.completedGrammarCount,
+                            onTap: widget.onOpenGrammar,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _DailySentencesFeatureCard(
+                            learnedCount: store.learnedDailySentenceCount,
+                            onTap: widget.onOpenDailySentences,
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    _GrammarFeatureCard(
+                      completedCount: store.completedGrammarCount,
+                      onTap: widget.onOpenGrammar,
+                    ),
+                    const SizedBox(height: 12),
+                    _DailySentencesFeatureCard(
+                      learnedCount: store.learnedDailySentenceCount,
+                      onTap: widget.onOpenDailySentences,
+                    ),
+                  ],
                   const SizedBox(height: 20),
 
                   // ── Momentum Stats (2x2 on narrow phones, 4-across on wide) ──
@@ -1845,6 +1873,131 @@ class _GrammarFeatureCard extends StatelessWidget {
   }
 }
 
+class _DailySentencesFeatureCard extends StatelessWidget {
+  const _DailySentencesFeatureCard({
+    required this.learnedCount,
+    required this.onTap,
+  });
+
+  final int learnedCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: AppColors.teal.withValues(alpha: isDark ? 0.45 : 0.25),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? <Color>[
+                      const Color(0xFF0E3A36),
+                      const Color(0xFF1A2B4C),
+                    ]
+                  : <Color>[
+                      const Color(0xFFE7FAF7),
+                      const Color(0xFFEDF4FF),
+                    ],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.teal, AppColors.sky],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.chat_bubble_rounded,
+                  color: Colors.white,
+                  size: 25,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Daily-Use Sentences',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.teal.withValues(
+                              alpha: isDark ? 0.35 : 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$learnedCount/20',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? const Color(0xFF66E2D0)
+                                  : AppColors.teal,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Everyday phrases with meanings, pronunciation & reply audio.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const CircleAvatar(
+                radius: 19,
+                backgroundColor: AppColors.teal,
+                foregroundColor: Colors.white,
+                child: Icon(Icons.volume_up_rounded, size: 19),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickNavMenu extends StatelessWidget {
   const _QuickNavMenu({
     required this.onOpenAlphabet,
@@ -1853,6 +2006,7 @@ class _QuickNavMenu extends StatelessWidget {
     required this.onOpenListening,
     required this.onOpenSpeaking,
     required this.onOpenGrammar,
+    required this.onOpenDailySentences,
     required this.onOpenLibrary,
     required this.onOpenPairs,
     required this.onOpenQuiz,
@@ -1867,6 +2021,7 @@ class _QuickNavMenu extends StatelessWidget {
   final VoidCallback onOpenListening;
   final VoidCallback onOpenSpeaking;
   final VoidCallback onOpenGrammar;
+  final VoidCallback onOpenDailySentences;
   final VoidCallback onOpenLibrary;
   final VoidCallback onOpenPairs;
   final VoidCallback onOpenQuiz;
@@ -1917,6 +2072,12 @@ class _QuickNavMenu extends StatelessWidget {
         label: 'Grammar',
         color: AppColors.amber,
         onTap: onOpenGrammar,
+      ),
+      (
+        icon: Icons.chat_bubble_rounded,
+        label: 'Daily Phrases',
+        color: AppColors.teal,
+        onTap: onOpenDailySentences,
       ),
       (
         icon: Icons.auto_stories_rounded,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:speakora/app.dart';
 import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/data/alphabet_data.dart';
+import 'package:speakora/data/daily_sentences_data.dart';
 import 'package:speakora/data/grammar_data.dart';
 import 'package:speakora/data/listening_data.dart';
 import 'package:speakora/data/pronunciation_words_data.dart';
@@ -10,6 +11,7 @@ import 'package:speakora/data/speaking_sentences_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
+import 'package:speakora/screens/daily_sentences_screen.dart';
 import 'package:speakora/screens/grammar_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
@@ -526,5 +528,49 @@ void main() {
       find.text('Maya loves English. She practices every morning.'),
       findsOneWidget,
     );
+  });
+
+  test('Daily sentences dataset covers 20 phrases with meanings and replies',
+      () {
+    expect(dailySentenceEntries.length, 20);
+    expect(
+      dailySentenceEntries.map((e) => e.category).toSet().length,
+      DailySentenceCategory.values.length,
+    );
+    for (final entry in dailySentenceEntries) {
+      expect(entry.sentence.isNotEmpty, isTrue);
+      expect(entry.meaning.isNotEmpty, isTrue);
+      expect(entry.pronunciationGuide.isNotEmpty, isTrue);
+      expect(entry.ipa.isNotEmpty, isTrue);
+      expect(entry.pronunciationExample.isNotEmpty, isTrue);
+      expect(entry.replyExample.isNotEmpty, isTrue);
+    }
+  });
+
+  testWidgets('Daily Sentences screen plays audio and tracks practiced phrases',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(home: DailySentencesScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Daily-Use Sentences'), findsOneWidget);
+    expect(find.text('How is your day going?'), findsWidgets);
+    expect(find.text('0 of 20 sentences practiced'), findsOneWidget);
+
+    await tester.tap(find.text('Listen').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(store.isDailySentenceLearned('ds_01'), isTrue);
+    expect(find.text('1 of 20 sentences practiced'), findsOneWidget);
   });
 }
