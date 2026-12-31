@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../data/practice_resources.dart';
+import '../data/word_of_the_day_data.dart';
 import '../models/practice_resource.dart';
 import '../models/session_log.dart';
 import '../models/user_account.dart';
+import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 
 class SpeakoraStore extends ChangeNotifier {
@@ -42,6 +44,17 @@ class SpeakoraStore extends ChangeNotifier {
   final Set<String> _learnedDailySentenceIds = <String>{};
   final Set<String> _bookmarkedDailySentenceIds = <String>{};
   final Set<String> _completedActivityIds = <String>{};
+  final List<NotificationLog> _notificationHistory = <NotificationLog>[];
+  bool _dailyVocabEnabled = false;
+  int _dailyVocabHour = 8;
+  int _dailyVocabMinute = 30;
+  bool _learningReminderEnabled = false;
+  int _learningReminderHour = 19;
+  int _learningReminderMinute = 0;
+  bool _streakAlertEnabled = false;
+  int _streakAlertHour = 20;
+  int _streakAlertMinute = 30;
+  final Set<int> _reminderDays = <int>{1, 2, 3, 4, 5, 6, 7};
   final List<UserAccount> _accounts = <UserAccount>[];
   String? _currentUserEmail;
   bool _rememberMe = true;
@@ -63,6 +76,26 @@ class SpeakoraStore extends ChangeNotifier {
   int get mcqBestPercent => _mcqBestPercent;
   int get mcqAttempts => _mcqAttempts;
   bool get rememberMe => _rememberMe;
+
+  bool get dailyVocabEnabled => _dailyVocabEnabled;
+  int get dailyVocabHour => _dailyVocabHour;
+  int get dailyVocabMinute => _dailyVocabMinute;
+  bool get learningReminderEnabled => _learningReminderEnabled;
+  int get learningReminderHour => _learningReminderHour;
+  int get learningReminderMinute => _learningReminderMinute;
+  bool get streakAlertEnabled => _streakAlertEnabled;
+  int get streakAlertHour => _streakAlertHour;
+  int get streakAlertMinute => _streakAlertMinute;
+  Set<int> get reminderDays => Set<int>.unmodifiable(_reminderDays);
+  List<NotificationLog> get notificationHistory =>
+      List<NotificationLog>.unmodifiable(_notificationHistory);
+
+  int get activeRemindersCount =>
+      (_dailyVocabEnabled ? 1 : 0) +
+      (_learningReminderEnabled ? 1 : 0) +
+      (_streakAlertEnabled ? 1 : 0);
+
+  bool isReminderDayActive(int weekday) => _reminderDays.contains(weekday);
 
   UserAccount? get currentUser {
     final email = _currentUserEmail;
@@ -677,6 +710,49 @@ class SpeakoraStore extends ChangeNotifier {
           ..addAll(rawActivities.map((e) => e.toString()));
       }
 
+      _dailyVocabEnabled = (data['dailyVocabEnabled'] as bool?) ?? false;
+      _dailyVocabHour =
+          ((data['dailyVocabHour'] as int?) ?? 8).clamp(0, 23);
+      _dailyVocabMinute =
+          ((data['dailyVocabMinute'] as int?) ?? 30).clamp(0, 59);
+      _learningReminderEnabled =
+          (data['learningReminderEnabled'] as bool?) ?? false;
+      _learningReminderHour =
+          ((data['learningReminderHour'] as int?) ?? 19).clamp(0, 23);
+      _learningReminderMinute =
+          ((data['learningReminderMinute'] as int?) ?? 0).clamp(0, 59);
+      _streakAlertEnabled = (data['streakAlertEnabled'] as bool?) ?? false;
+      _streakAlertHour =
+          ((data['streakAlertHour'] as int?) ?? 20).clamp(0, 23);
+      _streakAlertMinute =
+          ((data['streakAlertMinute'] as int?) ?? 30).clamp(0, 59);
+
+      final rawReminderDays = data['reminderDays'] as List<dynamic>?;
+      if (rawReminderDays != null && rawReminderDays.isNotEmpty) {
+        _reminderDays
+          ..clear()
+          ..addAll(
+            rawReminderDays
+                .whereType<num>()
+                .map((d) => d.toInt())
+                .where((d) => d >= 1 && d <= 7),
+          );
+        if (_reminderDays.isEmpty) {
+          _reminderDays.addAll(const <int>[1, 2, 3, 4, 5, 6, 7]);
+        }
+      }
+
+      final rawNotifHistory = data['notificationHistory'] as List<dynamic>?;
+      if (rawNotifHistory != null) {
+        _notificationHistory
+          ..clear()
+          ..addAll(
+            rawNotifHistory
+                .whereType<Map<String, dynamic>>()
+                .map(NotificationLog.fromJson),
+          );
+      }
+
       final rawAccounts = data['accounts'] as List<dynamic>?;
       if (rawAccounts != null) {
         _accounts
@@ -741,6 +817,18 @@ class SpeakoraStore extends ChangeNotifier {
       'learnedDailySentenceIds': _learnedDailySentenceIds.toList(),
       'bookmarkedDailySentenceIds': _bookmarkedDailySentenceIds.toList(),
       'completedActivityIds': _completedActivityIds.toList(),
+      'dailyVocabEnabled': _dailyVocabEnabled,
+      'dailyVocabHour': _dailyVocabHour,
+      'dailyVocabMinute': _dailyVocabMinute,
+      'learningReminderEnabled': _learningReminderEnabled,
+      'learningReminderHour': _learningReminderHour,
+      'learningReminderMinute': _learningReminderMinute,
+      'streakAlertEnabled': _streakAlertEnabled,
+      'streakAlertHour': _streakAlertHour,
+      'streakAlertMinute': _streakAlertMinute,
+      'reminderDays': (_reminderDays.toList()..sort()),
+      'notificationHistory':
+          _notificationHistory.take(30).map((n) => n.toJson()).toList(),
     };
     await _storage.saveState(map);
   }
@@ -1014,6 +1102,126 @@ class SpeakoraStore extends ChangeNotifier {
         completedAt: DateTime.now(),
       ),
     );
+    notifyListeners();
+    _persist();
+  }
+
+  Future<bool> setDailyVocabReminder({
+    bool? enabled,
+    int? hour,
+    int? minute,
+  }) async {
+    if (enabled != null) _dailyVocabEnabled = enabled;
+    if (hour != null) _dailyVocabHour = hour.clamp(0, 23);
+    if (minute != null) _dailyVocabMinute = minute.clamp(0, 59);
+    notifyListeners();
+    _persist();
+
+    if (_dailyVocabEnabled) {
+      await NotificationService.requestPermission();
+      final word = todayWordOfTheDay();
+      return NotificationService.scheduleDaily(
+        id: NotificationService.vocabReminderId,
+        title: 'Word of the Day: ${word.word}',
+        body: '${word.phoneticGuide} — ${word.meaning}',
+        hour: _dailyVocabHour,
+        minute: _dailyVocabMinute,
+      );
+    }
+    await NotificationService.cancel(NotificationService.vocabReminderId);
+    return true;
+  }
+
+  Future<bool> setLearningReminder({
+    bool? enabled,
+    int? hour,
+    int? minute,
+  }) async {
+    if (enabled != null) _learningReminderEnabled = enabled;
+    if (hour != null) _learningReminderHour = hour.clamp(0, 23);
+    if (minute != null) _learningReminderMinute = minute.clamp(0, 59);
+    notifyListeners();
+    _persist();
+
+    if (_learningReminderEnabled) {
+      await NotificationService.requestPermission();
+      return NotificationService.scheduleDaily(
+        id: NotificationService.learningReminderId,
+        title: 'Time for SPEAKORA Practice',
+        body:
+            'Complete $_dailyGoal quick pronunciation sessions to build fluency.',
+        hour: _learningReminderHour,
+        minute: _learningReminderMinute,
+      );
+    }
+    await NotificationService.cancel(NotificationService.learningReminderId);
+    return true;
+  }
+
+  Future<bool> setStreakAlert({
+    bool? enabled,
+    int? hour,
+    int? minute,
+  }) async {
+    if (enabled != null) _streakAlertEnabled = enabled;
+    if (hour != null) _streakAlertHour = hour.clamp(0, 23);
+    if (minute != null) _streakAlertMinute = minute.clamp(0, 59);
+    notifyListeners();
+    _persist();
+
+    if (_streakAlertEnabled) {
+      await NotificationService.requestPermission();
+      return NotificationService.scheduleDaily(
+        id: NotificationService.streakReminderId,
+        title: 'Keep Your Learning Streak Alive',
+        body:
+            'Spend 3 minutes reviewing saved words or listening tracks before bedtime.',
+        hour: _streakAlertHour,
+        minute: _streakAlertMinute,
+      );
+    }
+    await NotificationService.cancel(NotificationService.streakReminderId);
+    return true;
+  }
+
+  bool toggleReminderDay(int weekday) {
+    if (weekday < 1 || weekday > 7) return false;
+    if (_reminderDays.contains(weekday)) {
+      if (_reminderDays.length == 1) {
+        return false;
+      }
+      _reminderDays.remove(weekday);
+    } else {
+      _reminderDays.add(weekday);
+    }
+    notifyListeners();
+    _persist();
+    return true;
+  }
+
+  void recordNotificationLog({
+    required String title,
+    required String body,
+  }) {
+    final now = DateTime.now();
+    _notificationHistory.insert(
+      0,
+      NotificationLog(
+        id: 'notif_${now.microsecondsSinceEpoch}',
+        title: title,
+        body: body,
+        sentAt: now,
+      ),
+    );
+    if (_notificationHistory.length > 30) {
+      _notificationHistory.removeRange(30, _notificationHistory.length);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void clearNotificationHistory() {
+    _notificationHistory.clear();
     notifyListeners();
     _persist();
   }

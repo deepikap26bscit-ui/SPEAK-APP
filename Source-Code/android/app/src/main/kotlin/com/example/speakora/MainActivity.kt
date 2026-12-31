@@ -1,8 +1,12 @@
 package com.example.speakora
 
 import android.Manifest
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -11,12 +15,15 @@ import android.speech.tts.TextToSpeech
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.Calendar
 import java.util.Locale
 
 class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private val ttsChannelName = "com.example.speakora/tts"
     private val sttChannelName = "com.example.speakora/stt"
+    private val notifChannelName = "com.example.speakora/notifications"
     private val audioPermissionRequestCode = 4021
+    private val notifPermissionRequestCode = 4022
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -98,6 +105,102 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, notifChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "requestPermission" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val granted = checkSelfPermission(
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (!granted) {
+                                requestPermissions(
+                                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                    notifPermissionRequestCode,
+                                )
+                            }
+                            result.success(granted)
+                        } else {
+                            result.success(true)
+                        }
+                    }
+                    "scheduleDaily" -> {
+                        val id = call.argument<Int>("id") ?: 101
+                        val title = call.argument<String>("title") ?: "SPEAKORA Reminder"
+                        val body = call.argument<String>("body")
+                            ?: "Time for your daily English practice!"
+                        val hour = (call.argument<Int>("hour") ?: 8).coerceIn(0, 23)
+                        val minute = (call.argument<Int>("minute") ?: 30).coerceIn(0, 59)
+                        scheduleDailyReminder(id, title, body, hour, minute)
+                        result.success(true)
+                    }
+                    "cancel" -> {
+                        val id = call.argument<Int>("id") ?: 101
+                        cancelDailyReminder(id)
+                        result.success(true)
+                    }
+                    "showTest" -> {
+                        val id = call.argument<Int>("id") ?: 901
+                        val title = call.argument<String>("title") ?: "SPEAKORA Reminder"
+                        val body = call.argument<String>("body")
+                            ?: "Your daily vocabulary reminder is active!"
+                        ReminderReceiver.showNotification(this, id, title, body)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun scheduleDailyReminder(
+        id: Int,
+        title: String,
+        body: String,
+        hour: Int,
+        minute: Int,
+    ) {
+        ReminderReceiver.ensureChannel(this)
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(this, ReminderReceiver::class.java).apply {
+            putExtra(ReminderReceiver.EXTRA_ID, id)
+            putExtra(ReminderReceiver.EXTRA_TITLE, title)
+            putExtra(ReminderReceiver.EXTRA_BODY, body)
+        }
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val pendingIntent = PendingIntent.getBroadcast(this, id, intent, flags)
+
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+        alarmManager.setInexactRepeating(
+            AlarmManager.RTC_WAKEUP,
+            cal.timeInMillis,
+            AlarmManager.INTERVAL_DAY,
+            pendingIntent,
+        )
+    }
+
+    private fun cancelDailyReminder(id: Int) {
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(this, ReminderReceiver::class.java)
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val pendingIntent = PendingIntent.getBroadcast(this, id, intent, flags)
+        alarmManager.cancel(pendingIntent)
     }
 
     private fun startListeningWithPermissionCheck() {

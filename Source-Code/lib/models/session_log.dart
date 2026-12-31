@@ -84,6 +84,36 @@ class QuizScoreLog {
       );
 }
 
+class NotificationLog {
+  const NotificationLog({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.sentAt,
+  });
+
+  final String id;
+  final String title;
+  final String body;
+  final DateTime sentAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'title': title,
+        'body': body,
+        'sentAt': sentAt.toIso8601String(),
+      };
+
+  factory NotificationLog.fromJson(Map<String, dynamic> json) =>
+      NotificationLog(
+        id: (json['id'] as String?) ?? '',
+        title: (json['title'] as String?) ?? 'SPEAKORA Reminder',
+        body: (json['body'] as String?) ?? '',
+        sentAt: DateTime.tryParse((json['sentAt'] as String?) ?? '') ??
+            DateTime.now(),
+      );
+}
+
 class StressQuizQuestion {
   const StressQuizQuestion({
     required this.word,

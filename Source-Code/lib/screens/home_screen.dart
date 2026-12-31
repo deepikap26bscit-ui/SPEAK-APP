@@ -28,6 +28,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenMcqQuiz,
     required this.onOpenBeginnerActivities,
     required this.onOpenFavourites,
+    this.onOpenNotifications,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -48,6 +49,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenMcqQuiz;
   final VoidCallback onOpenBeginnerActivities;
   final VoidCallback onOpenFavourites;
+  final VoidCallback? onOpenNotifications;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -223,6 +225,55 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
+                      if (widget.onOpenNotifications != null) ...[
+                        Tooltip(
+                          message: store.activeRemindersCount > 0
+                              ? 'Reminders (${store.activeRemindersCount} active)'
+                              : 'Notifications & Reminders',
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              IconButton.filledTonal(
+                                onPressed: widget.onOpenNotifications,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: colors.surface,
+                                  foregroundColor:
+                                      store.activeRemindersCount > 0
+                                          ? colors.primary
+                                          : colors.onSurface,
+                                  side: BorderSide(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                                icon: Icon(
+                                  store.activeRemindersCount > 0
+                                      ? Icons.notifications_active_rounded
+                                      : Icons.notifications_outlined,
+                                  size: 20,
+                                ),
+                              ),
+                              if (store.activeRemindersCount > 0)
+                                Positioned(
+                                  right: 4,
+                                  top: 4,
+                                  child: Container(
+                                    width: 9,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.coral,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: colors.surface,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Tooltip(
                         message: _themeLabel(store.themeMode),
                         child: IconButton.filledTonal(

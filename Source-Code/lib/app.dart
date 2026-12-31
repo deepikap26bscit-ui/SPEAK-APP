@@ -15,6 +15,7 @@ import 'screens/library_screen.dart';
 import 'screens/listening_practice_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/mcq_quiz_screen.dart';
+import 'screens/notifications_screen.dart';
 import 'screens/practice_hub_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
@@ -234,6 +235,14 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openNotifications() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const NotificationsScreen(),
+      ),
+    );
+  }
+
   void _openSearch([String initialQuery = '']) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -295,6 +304,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenMcqQuiz: _openMcqQuiz,
             onOpenBeginnerActivities: _openBeginnerActivities,
             onOpenFavourites: _openFavourites,
+            onOpenNotifications: _openNotifications,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -316,6 +326,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenResource: _openResource,
             onLogout: _logoutAndRedirect,
             onOpenFavourites: _openFavourites,
+            onOpenNotifications: _openNotifications,
           ),
         ];
 
@@ -381,6 +392,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                   onOpenFavourites: () {
                     Navigator.of(context).pop();
                     _openFavourites();
+                  },
+                  onOpenNotifications: () {
+                    Navigator.of(context).pop();
+                    _openNotifications();
                   },
                   onOpenSearch: () {
                     Navigator.of(context).pop();
@@ -514,6 +529,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onOpenMcqQuiz,
     required this.onOpenBeginnerActivities,
     required this.onOpenFavourites,
+    required this.onOpenNotifications,
     required this.onOpenSearch,
     required this.onCycleTheme,
     required this.onSignOut,
@@ -534,6 +550,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final VoidCallback onOpenMcqQuiz;
   final VoidCallback onOpenBeginnerActivities;
   final VoidCallback onOpenFavourites;
+  final VoidCallback onOpenNotifications;
   final VoidCallback onOpenSearch;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
@@ -672,6 +689,15 @@ class _SpeakoraDrawer extends StatelessWidget {
               selected: false,
               trailingText: '${store.totalFavouritesCount}',
               onTap: onOpenFavourites,
+            ),
+            _DrawerNavTile(
+              icon: store.activeRemindersCount > 0
+                  ? Icons.notifications_active_rounded
+                  : Icons.notifications_outlined,
+              label: 'Notifications & Reminders',
+              selected: false,
+              trailingText: '${store.activeRemindersCount}/3',
+              onTap: onOpenNotifications,
             ),
             _DrawerNavTile(
               icon: Icons.auto_awesome_rounded,

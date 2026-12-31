@@ -20,6 +20,7 @@ import 'package:speakora/screens/grammar_screen.dart';
 import 'package:speakora/screens/library_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/mcq_quiz_screen.dart';
+import 'package:speakora/screens/notifications_screen.dart';
 import 'package:speakora/screens/progress_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
 import 'package:speakora/screens/speaking_practice_screen.dart';
@@ -851,5 +852,70 @@ void main() {
       rememberMe: true,
     );
     expect(reLogin.success, isTrue);
+  });
+
+  testWidgets('Notifications screen toggles reminders, days, and test log',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(
+          home: NotificationsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Notifications & Reminders'), findsOneWidget);
+    expect(find.text('0 of 3 reminders active'), findsOneWidget);
+    expect(find.text('No notifications sent yet'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('switch_daily_vocab')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(store.dailyVocabEnabled, isTrue);
+    expect(store.activeRemindersCount, 1);
+    expect(find.text('1 of 3 reminders active'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('switch_learning_reminder')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('switch_streak_alert')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(store.activeRemindersCount, 3);
+    expect(find.text('3 of 3 reminders active'), findsOneWidget);
+    expect(find.text('Pause All'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('day_pill_7')));
+    await tester.tap(find.byKey(const ValueKey('day_pill_7')));
+    await tester.pump();
+    expect(store.isReminderDayActive(7), isFalse);
+
+    await tester.ensureVisible(find.text('Send Test').first);
+    await tester.tap(find.text('Send Test').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(store.notificationHistory.length, 1);
+    expect(find.text('No notifications sent yet'), findsNothing);
+
+    await tester.ensureVisible(find.text('Clear'));
+    await tester.tap(find.text('Clear'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(store.notificationHistory, isEmpty);
+    expect(find.text('No notifications sent yet'), findsOneWidget);
+
+    expect(store.toggleReminderDay(1), isTrue);
+    for (final day in <int>[2, 3, 4, 5]) {
+      expect(store.toggleReminderDay(day), isTrue);
+    }
+    // Last active day (Saturday, 6) cannot be turned off.
+    expect(store.toggleReminderDay(6), isFalse);
+    expect(store.reminderDays, equals(<int>{6}));
   });
 }

@@ -154,6 +154,20 @@
     window.speakoraSttState = function () {
       return JSON.stringify(window._speakoraStt);
     };
+    window.speakoraNotifRequest = function () {
+      if (!('Notification' in window)) return false;
+      if (Notification.permission === 'granted') return true;
+      Notification.requestPermission();
+      return Notification.permission === 'granted';
+    };
+    window.speakoraNotifShow = function (title, body) {
+      if (!('Notification' in window)) return false;
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body: body });
+        return true;
+      }
+      return false;
+    };
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

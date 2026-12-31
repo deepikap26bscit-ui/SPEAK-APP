@@ -15,11 +15,13 @@ class ProgressScreen extends StatelessWidget {
     required this.onOpenResource,
     this.onLogout,
     this.onOpenFavourites,
+    this.onOpenNotifications,
   });
 
   final ValueChanged<PracticeResource> onOpenResource;
   final VoidCallback? onLogout;
   final VoidCallback? onOpenFavourites;
+  final VoidCallback? onOpenNotifications;
 
   String _dayLabel(DateTime date) {
     const days = <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -1087,6 +1089,45 @@ class ProgressScreen extends StatelessWidget {
                     ],
                   ),
                   const Divider(height: 28),
+                  if (onOpenNotifications != null) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.indigo.withValues(
+                            alpha: isDark ? 0.25 : 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          store.activeRemindersCount > 0
+                              ? Icons.notifications_active_rounded
+                              : Icons.notifications_outlined,
+                          size: 19,
+                          color: isDark
+                              ? Color.lerp(
+                                  AppColors.indigo,
+                                  Colors.white,
+                                  0.35,
+                                )
+                              : AppColors.indigo,
+                        ),
+                      ),
+                      title: Text(
+                        'Notifications & Reminders',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      subtitle: Text(
+                        '${store.activeRemindersCount} of 3 active · Daily word & study alerts',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: onOpenNotifications,
+                    ),
+                    const Divider(height: 24),
+                  ],
                   if (onOpenFavourites != null) ...[
                     ListTile(
                       contentPadding: EdgeInsets.zero,
