@@ -36,6 +36,7 @@ class SpeakoraStore extends ChangeNotifier {
   final Set<String> _learnedDailyWordIds = <String>{};
   final Set<String> _completedListeningIds = <String>{};
   final Map<String, int> _speakingBestScores = <String, int>{};
+  final Set<String> _completedGrammarIds = <String>{};
   final List<UserAccount> _accounts = <UserAccount>[];
   String? _currentUserEmail;
   bool _rememberMe = true;
@@ -213,6 +214,27 @@ class SpeakoraStore extends ChangeNotifier {
     final prev = _speakingBestScores[id] ?? -1;
     if (clamped > prev) {
       _speakingBestScores[id] = clamped;
+      notifyListeners();
+      _persist();
+    }
+  }
+
+  int get completedGrammarCount => _completedGrammarIds.length;
+
+  bool isGrammarCompleted(String id) => _completedGrammarIds.contains(id);
+
+  void toggleGrammarCompleted(String id) {
+    if (_completedGrammarIds.contains(id)) {
+      _completedGrammarIds.remove(id);
+    } else {
+      _completedGrammarIds.add(id);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void markGrammarCompleted(String id) {
+    if (_completedGrammarIds.add(id)) {
       notifyListeners();
       _persist();
     }
@@ -481,6 +503,13 @@ class SpeakoraStore extends ChangeNotifier {
         });
       }
 
+      final rawGrammar = data['completedGrammarIds'] as List<dynamic>?;
+      if (rawGrammar != null) {
+        _completedGrammarIds
+          ..clear()
+          ..addAll(rawGrammar.map((e) => e.toString()));
+      }
+
       final rawAccounts = data['accounts'] as List<dynamic>?;
       if (rawAccounts != null) {
         _accounts
@@ -537,6 +566,7 @@ class SpeakoraStore extends ChangeNotifier {
       'learnedDailyWordIds': _learnedDailyWordIds.toList(),
       'completedListeningIds': _completedListeningIds.toList(),
       'speakingBestScores': _speakingBestScores,
+      'completedGrammarIds': _completedGrammarIds.toList(),
     };
     await _storage.saveState(map);
   }

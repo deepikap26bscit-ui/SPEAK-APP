@@ -23,6 +23,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenWordOfTheDay,
     required this.onOpenListening,
     required this.onOpenSpeaking,
+    required this.onOpenGrammar,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -38,6 +39,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenWordOfTheDay;
   final VoidCallback onOpenListening;
   final VoidCallback onOpenSpeaking;
+  final VoidCallback onOpenGrammar;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -320,6 +322,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onOpenPronunciation: widget.onOpenPronunciation,
                     onOpenListening: widget.onOpenListening,
                     onOpenSpeaking: widget.onOpenSpeaking,
+                    onOpenGrammar: widget.onOpenGrammar,
                     onOpenLibrary: () => widget.onSelectCategory(null),
                     onOpenPairs: () => widget.onGoToPracticeTab(0),
                     onOpenQuiz: () => widget.onGoToPracticeTab(1),
@@ -424,6 +427,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: widget.onOpenSpeaking,
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  _GrammarFeatureCard(
+                    completedCount: store.completedGrammarCount,
+                    onTap: widget.onOpenGrammar,
+                  ),
                   const SizedBox(height: 20),
 
                   // ── Momentum Stats (2x2 on narrow phones, 4-across on wide) ──
@@ -1712,6 +1720,131 @@ class _SpeakingFeatureCard extends StatelessWidget {
   }
 }
 
+class _GrammarFeatureCard extends StatelessWidget {
+  const _GrammarFeatureCard({
+    required this.completedCount,
+    required this.onTap,
+  });
+
+  final int completedCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: AppColors.amber.withValues(alpha: isDark ? 0.45 : 0.25),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? <Color>[
+                      const Color(0xFF3E2D12),
+                      const Color(0xFF1F2B44),
+                    ]
+                  : <Color>[
+                      const Color(0xFFFFF8E8),
+                      const Color(0xFFEDF2FF),
+                    ],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.amber, AppColors.indigo],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.rule_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Basic English Grammar',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.amber.withValues(
+                              alpha: isDark ? 0.35 : 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$completedCount/12',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? const Color(0xFFFFD180)
+                                  : const Color(0xFF9A6008),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Simple explanations, rules, audio examples & quick checks.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const CircleAvatar(
+                radius: 19,
+                backgroundColor: AppColors.amber,
+                foregroundColor: Colors.white,
+                child: Icon(Icons.arrow_forward_rounded, size: 19),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickNavMenu extends StatelessWidget {
   const _QuickNavMenu({
     required this.onOpenAlphabet,
@@ -1719,6 +1852,7 @@ class _QuickNavMenu extends StatelessWidget {
     required this.onOpenPronunciation,
     required this.onOpenListening,
     required this.onOpenSpeaking,
+    required this.onOpenGrammar,
     required this.onOpenLibrary,
     required this.onOpenPairs,
     required this.onOpenQuiz,
@@ -1732,6 +1866,7 @@ class _QuickNavMenu extends StatelessWidget {
   final VoidCallback onOpenPronunciation;
   final VoidCallback onOpenListening;
   final VoidCallback onOpenSpeaking;
+  final VoidCallback onOpenGrammar;
   final VoidCallback onOpenLibrary;
   final VoidCallback onOpenPairs;
   final VoidCallback onOpenQuiz;
@@ -1776,6 +1911,12 @@ class _QuickNavMenu extends StatelessWidget {
         label: 'Speaking',
         color: AppColors.rose,
         onTap: onOpenSpeaking,
+      ),
+      (
+        icon: Icons.rule_rounded,
+        label: 'Grammar',
+        color: AppColors.amber,
+        onTap: onOpenGrammar,
       ),
       (
         icon: Icons.auto_stories_rounded,

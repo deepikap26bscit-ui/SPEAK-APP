@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:speakora/app.dart';
 import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/data/alphabet_data.dart';
+import 'package:speakora/data/grammar_data.dart';
 import 'package:speakora/data/listening_data.dart';
 import 'package:speakora/data/pronunciation_words_data.dart';
 import 'package:speakora/data/speaking_sentences_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
+import 'package:speakora/screens/grammar_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
 import 'package:speakora/screens/speaking_practice_screen.dart';
@@ -478,5 +480,51 @@ void main() {
     expect(find.text('Listen First'), findsOneWidget);
     expect(find.text('Tap to Speak'), findsOneWidget);
     expect(find.byIcon(Icons.mic_rounded), findsWidgets);
+  });
+
+  test('Grammar dataset provides 12 lessons with rules, examples, and checks',
+      () {
+    expect(grammarLessons.length, 12);
+    expect(
+      grammarLessons.map((l) => l.category).toSet().length,
+      GrammarCategory.values.length,
+    );
+    for (final lesson in grammarLessons) {
+      expect(lesson.explanation.isNotEmpty, isTrue);
+      expect(lesson.rules.length, greaterThanOrEqualTo(3));
+      expect(lesson.examples.length, greaterThanOrEqualTo(3));
+      expect(lesson.quickCheck.options.length, greaterThanOrEqualTo(3));
+    }
+  });
+
+  testWidgets('Grammar lesson shows explanation, examples, and quick check',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(home: GrammarScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Basic English Grammar'), findsOneWidget);
+    expect(find.text('Nouns & Pronouns'), findsOneWidget);
+
+    await tester.tap(find.text('Nouns & Pronouns'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Simple Explanation'), findsOneWidget);
+    expect(find.text('Easy Rules to Remember'), findsOneWidget);
+    expect(find.text('Examples'), findsOneWidget);
+    expect(
+      find.text('Maya loves English. She practices every morning.'),
+      findsOneWidget,
+    );
   });
 }
