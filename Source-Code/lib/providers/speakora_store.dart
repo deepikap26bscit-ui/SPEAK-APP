@@ -557,13 +557,13 @@ class SpeakoraStore extends ChangeNotifier {
     final data = await _storage.loadState();
     if (data != null) {
       _themeMode = _parseThemeMode(data['themeMode'] as String?);
-      _dailyGoal = ((data['dailyGoal'] as int?) ?? 3).clamp(1, 10);
+      _dailyGoal = ((data['dailyGoal'] as num?)?.toInt() ?? 3).clamp(1, 10);
       _lastResourceId = data['lastResourceId'] as String?;
-      _quizBestScore = (data['quizBestScore'] as int?) ?? 0;
-      _quizAttempts = (data['quizAttempts'] as int?) ?? 0;
-      _quizTotalCorrect = (data['quizTotalCorrect'] as int?) ?? 0;
-      _mcqBestPercent = (data['mcqBestPercent'] as int?) ?? 0;
-      _mcqAttempts = (data['mcqAttempts'] as int?) ?? 0;
+      _quizBestScore = (data['quizBestScore'] as num?)?.toInt() ?? 0;
+      _quizAttempts = (data['quizAttempts'] as num?)?.toInt() ?? 0;
+      _quizTotalCorrect = (data['quizTotalCorrect'] as num?)?.toInt() ?? 0;
+      _mcqBestPercent = (data['mcqBestPercent'] as num?)?.toInt() ?? 0;
+      _mcqAttempts = (data['mcqAttempts'] as num?)?.toInt() ?? 0;
 
       final rawBookmarks = data['bookmarkedIds'] as List<dynamic>?;
       if (rawBookmarks != null) {
@@ -747,20 +747,20 @@ class SpeakoraStore extends ChangeNotifier {
       _hapticsEnabled = (data['hapticsEnabled'] as bool?) ?? true;
       _syncSpeechService();
       _dailyVocabHour =
-          ((data['dailyVocabHour'] as int?) ?? 8).clamp(0, 23);
+          ((data['dailyVocabHour'] as num?)?.toInt() ?? 8).clamp(0, 23);
       _dailyVocabMinute =
-          ((data['dailyVocabMinute'] as int?) ?? 30).clamp(0, 59);
+          ((data['dailyVocabMinute'] as num?)?.toInt() ?? 30).clamp(0, 59);
       _learningReminderEnabled =
           (data['learningReminderEnabled'] as bool?) ?? false;
       _learningReminderHour =
-          ((data['learningReminderHour'] as int?) ?? 19).clamp(0, 23);
+          ((data['learningReminderHour'] as num?)?.toInt() ?? 19).clamp(0, 23);
       _learningReminderMinute =
-          ((data['learningReminderMinute'] as int?) ?? 0).clamp(0, 59);
+          ((data['learningReminderMinute'] as num?)?.toInt() ?? 0).clamp(0, 59);
       _streakAlertEnabled = (data['streakAlertEnabled'] as bool?) ?? false;
       _streakAlertHour =
-          ((data['streakAlertHour'] as int?) ?? 20).clamp(0, 23);
+          ((data['streakAlertHour'] as num?)?.toInt() ?? 20).clamp(0, 23);
       _streakAlertMinute =
-          ((data['streakAlertMinute'] as int?) ?? 30).clamp(0, 59);
+          ((data['streakAlertMinute'] as num?)?.toInt() ?? 30).clamp(0, 59);
 
       final rawReminderDays = data['reminderDays'] as List<dynamic>?;
       if (rawReminderDays != null && rawReminderDays.isNotEmpty) {

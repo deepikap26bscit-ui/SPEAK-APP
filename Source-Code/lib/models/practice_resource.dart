@@ -184,7 +184,7 @@ class WordDrill {
         syllables: ((json['syllables'] as List<dynamic>?) ?? <dynamic>[])
             .map((e) => e.toString())
             .toList(),
-        stressedIndex: (json['stressedIndex'] as int?) ?? 0,
+        stressedIndex: (json['stressedIndex'] as num?)?.toInt() ?? 0,
         cue: (json['cue'] as String?) ?? '',
       );
 }
@@ -245,7 +245,7 @@ class PracticeResource {
         ipaSymbol: (json['ipaSymbol'] as String?) ?? '/·/',
         category: ResourceCategory.fromKey(json['category'] as String?),
         level: DifficultyLevel.fromKey(json['level'] as String?),
-        durationMinutes: (json['durationMinutes'] as int?) ?? 4,
+        durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 4,
         summary: (json['summary'] as String?) ?? '',
         tags: ((json['tags'] as List<dynamic>?) ?? <dynamic>[])
             .map((e) => e.toString())

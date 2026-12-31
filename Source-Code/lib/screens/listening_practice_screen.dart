@@ -59,8 +59,25 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
 
   ListeningTrack get _currentTrack => listeningTracks[_currentIndex];
 
-  int get _effectiveDurationMs =>
-      (_currentTrack.durationMs / _currentRate).round();
+  int get _effectiveDurationMs {
+    final effectiveRate =
+        (_currentRate * SpeechService.speedMultiplier).clamp(0.4, 1.8);
+    return (_currentTrack.durationMs / effectiveRate).round();
+  }
+
+  void _showMutedNotice() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pronunciation audio is muted. Turn on sound in Settings.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
 
   String _formatClock(int ms) {
     final totalSeconds = (ms / 1000).floor().clamp(0, 599);
@@ -94,6 +111,10 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
 
   Future<void> _play() async {
     if (_status == _PlayerStatus.playing) return;
+    if (!SpeechService.isEnabled) {
+      _showMutedNotice();
+      return;
+    }
 
     if (_status == _PlayerStatus.paused && _elapsedMs < _effectiveDurationMs) {
       setState(() => _status = _PlayerStatus.playing);
@@ -121,6 +142,10 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
 
   Future<void> _replay() async {
     _tickTimer?.cancel();
+    if (!SpeechService.isEnabled) {
+      _showMutedNotice();
+      return;
+    }
     setState(() {
       _elapsedMs = 0;
       _status = _PlayerStatus.playing;
@@ -137,6 +162,16 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
   Future<void> _selectAndPlay(int globalIndex) async {
     final safeIdx = globalIndex.clamp(0, listeningTracks.length - 1);
     _tickTimer?.cancel();
+    if (!SpeechService.isEnabled) {
+      setState(() {
+        _currentIndex = safeIdx;
+        _elapsedMs = 0;
+        _revealed = !_blindMode;
+        _status = _PlayerStatus.ready;
+      });
+      _showMutedNotice();
+      return;
+    }
     setState(() {
       _currentIndex = safeIdx;
       _elapsedMs = 0;

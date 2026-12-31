@@ -12,6 +12,7 @@ import 'package:speakora/data/pronunciation_words_data.dart';
 import 'package:speakora/data/speaking_sentences_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/data/word_of_the_day_data.dart';
+import 'package:speakora/models/practice_resource.dart';
 import 'package:speakora/providers/speakora_store.dart';
 import 'package:speakora/screens/beginner_activities_screen.dart';
 import 'package:speakora/screens/daily_sentences_screen.dart';
@@ -26,7 +27,25 @@ import 'package:speakora/screens/search_screen.dart';
 import 'package:speakora/screens/settings_screen.dart';
 import 'package:speakora/screens/speaking_practice_screen.dart';
 import 'package:speakora/services/speech_service.dart';
+import 'package:speakora/services/storage_service.dart';
 import 'package:speakora/theme/app_theme.dart';
+
+class _MemoryStorageService extends StorageService {
+  Map<String, dynamic>? saved;
+
+  @override
+  Future<Map<String, dynamic>?> loadState() async => saved;
+
+  @override
+  Future<void> saveState(Map<String, dynamic> state) async {
+    saved = Map<String, dynamic>.from(state);
+  }
+
+  @override
+  Future<void> clearState() async {
+    saved = null;
+  }
+}
 
 SpeakoraStore _signedInStore() {
   final store = SpeakoraStore();
@@ -1098,5 +1117,188 @@ void main() {
     expect(store.mcqBestPercent, 0);
     expect(store.recentQuizScores, isEmpty);
     expect(store.practicedSpeakingCount, 0);
+  });
+
+  test('Full auth, logout, learning progress, audio, and saved-data round-trip',
+      () async {
+    final memory = _MemoryStorageService();
+    final store = SpeakoraStore(storage: memory);
+
+    // Registration + duplicate check
+    final reg = store.registerAccount(
+      name: 'Priya Menon',
+      email: 'priya@speakora.test',
+      password: 'Password123',
+      rememberMe: true,
+    );
+    expect(reg.success, isTrue);
+    expect(store.isSignedIn, isTrue);
+    final dup = store.registerAccount(
+      name: 'Priya Two',
+      email: 'priya@speakora.test',
+      password: 'Password456',
+      rememberMe: true,
+    );
+    expect(dup.success, isFalse);
+
+    // Update profile email + preserve login password salt
+    final edit = store.updateProfile(
+      name: 'Priya M',
+      email: 'priya.new@speakora.test',
+      focusArea: 'Academic & Presentations',
+      learningGoal: 'Speak smoothly in seminars.',
+      dailyGoal: 5,
+    );
+    expect(edit.success, isTrue);
+
+    // Record learning activity data across all modules + sound/notif/theme
+    store.toggleLetterLearned('B');
+    store.markVocabLearned(vocabularyEntries.first.id);
+    store.toggleVocabBookmark(vocabularyEntries.first.id);
+    store.markPronunciationLearned(pronunciationWordEntries.first.id);
+    store.togglePronunciationBookmark(pronunciationWordEntries.first.id);
+    store.markDailyWordLearned(dailyWordEntries.first.id);
+    store.toggleDailyWordBookmark(dailyWordEntries.first.id);
+    store.markListeningCompleted(listeningTracks.first.id);
+    store.recordSpeakingScore(speakingSentences.first.id, 88);
+    store.markGrammarCompleted(grammarLessons.first.id);
+    store.markDailySentenceLearned(dailySentenceEntries.first.id);
+    store.toggleDailySentenceBookmark(dailySentenceEntries.first.id);
+    store.markActivityCompleted('act_sentence');
+    store.recordMcqResult(correct: 15, total: 16, label: 'Full Check');
+    store.recordQuizResult(5);
+    store.saveNote('cons_th_sounds', 'Tip gently between teeth.');
+    store.addCustomResource(
+      const PracticeResource(
+        id: 'custom_test_1',
+        title: 'Seminar Intro',
+        subtitle: 'Custom drill',
+        ipaSymbol: '/ˈsɛmɪnɑːr/',
+        category: ResourceCategory.intonation,
+        level: DifficultyLevel.beginner,
+        durationMinutes: 3,
+        summary: 'Practice calm opening cadence.',
+        tags: <String>['custom'],
+        mouthGuide: MouthGuide(
+          tongue: 'Relaxed',
+          lips: 'Natural',
+          airflow: 'Steady',
+          commonMistake: 'Speaking too quickly',
+          proTip: 'Pause after greeting.',
+        ),
+        words: <WordDrill>[],
+        sentences: <String>['Good morning everyone.'],
+        isCustom: true,
+      ),
+    );
+    store.setSoundEnabled(false);
+    store.setSpeechSpeed(0.75);
+    store.setVoicePitch(1.15);
+    store.setVoiceAccent('en-IN');
+    store.setAutoPlayAudio(false);
+    store.setHapticsEnabled(false);
+    store.setThemeMode(ThemeMode.dark);
+    store.setAccentColor(AppAccent.coral);
+    store.setLargeText(true);
+    await store.setDailyVocabReminder(enabled: true, hour: 7, minute: 45);
+    store.recordNotificationLog(title: 'Test Alert', body: 'Saved check');
+
+    // Audio service respects muted state and settings
+    expect(await SpeechService.speak('Hello'), isFalse);
+    expect(SpeechService.speedMultiplier, closeTo(0.75, 0.01));
+    expect(SpeechService.pitch, closeTo(1.15, 0.01));
+    expect(SpeechService.locale, 'en-IN');
+
+    // Allow microtask _persist() calls to flush into memory
+    await Future<void>.delayed(Duration.zero);
+
+    // Reload into a brand-new store (signed-in rememberMe session)
+    final reloaded = SpeakoraStore(storage: memory);
+    await reloaded.load();
+    expect(reloaded.isSignedIn, isTrue);
+    expect(reloaded.currentUser?.name, 'Priya M');
+    expect(reloaded.currentUser?.email, 'priya.new@speakora.test');
+    expect(reloaded.dailyGoal, 5);
+    expect(reloaded.learnedLettersCount, 1);
+    expect(reloaded.learnedVocabCount, 1);
+    expect(reloaded.learnedPronunciationCount, 1);
+    expect(reloaded.learnedDailyWordCount, 1);
+    expect(reloaded.completedListeningCount, 1);
+    expect(reloaded.speakingBestScore(speakingSentences.first.id), 88);
+    expect(reloaded.completedGrammarCount, 1);
+    expect(reloaded.learnedDailySentenceCount, 1);
+    expect(reloaded.completedActivityCount, 1);
+    expect(reloaded.mcqBestPercent, 94);
+    expect(reloaded.quizBestScore, 5);
+    expect(reloaded.noteFor('cons_th_sounds'), 'Tip gently between teeth.');
+    expect(reloaded.soundEnabled, isFalse);
+    expect(reloaded.speechSpeed, closeTo(0.75, 0.01));
+    expect(reloaded.voicePitch, closeTo(1.15, 0.01));
+    expect(reloaded.voiceAccent, 'en-IN');
+    expect(reloaded.autoPlayAudio, isFalse);
+    expect(reloaded.hapticsEnabled, isFalse);
+    expect(reloaded.themeMode, ThemeMode.dark);
+    expect(reloaded.accentColor, AppAccent.coral);
+    expect(reloaded.largeText, isTrue);
+    expect(reloaded.dailyVocabEnabled, isTrue);
+    expect(reloaded.dailyVocabHour, 7);
+    expect(reloaded.dailyVocabMinute, 45);
+    expect(reloaded.notificationHistory.length, 1);
+
+    // Logout persists signed-out state
+    reloaded.signOut();
+    await Future<void>.delayed(Duration.zero);
+    final afterLogout = SpeakoraStore(storage: memory);
+    await afterLogout.load();
+    expect(afterLogout.isSignedIn, isFalse);
+
+    // Wrong password rejected; updated email + original password succeeds
+    expect(
+      afterLogout
+          .signIn(
+            email: 'priya.new@speakora.test',
+            password: 'WrongPassword',
+            rememberMe: true,
+          )
+          .success,
+      isFalse,
+    );
+    expect(
+      afterLogout
+          .signIn(
+            email: 'priya.new@speakora.test',
+            password: 'Password123',
+            rememberMe: false,
+          )
+          .success,
+      isTrue,
+    );
+
+    // rememberMe == false requires login on next reload
+    await Future<void>.delayed(Duration.zero);
+    final afterNoRemember = SpeakoraStore(storage: memory);
+    await afterNoRemember.load();
+    expect(afterNoRemember.isSignedIn, isFalse);
+
+    // Forgot password reset updates password and allows login
+    expect(
+      afterNoRemember
+          .resetAccountPassword(
+            email: 'priya.new@speakora.test',
+            newPassword: 'NewPassword789',
+          )
+          .success,
+      isTrue,
+    );
+    expect(
+      afterNoRemember
+          .signIn(
+            email: 'priya.new@speakora.test',
+            password: 'NewPassword789',
+            rememberMe: true,
+          )
+          .success,
+      isTrue,
+    );
   });
 }

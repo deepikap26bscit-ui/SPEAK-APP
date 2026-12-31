@@ -43,7 +43,7 @@ class PracticeSessionLog {
             ConfidenceLevel.gettingThere,
         completedAt: DateTime.tryParse((json['completedAt'] as String?) ?? '') ??
             DateTime.now(),
-        wordsPracticed: (json['wordsPracticed'] as int?) ?? 0,
+        wordsPracticed: (json['wordsPracticed'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -76,9 +76,9 @@ class QuizScoreLog {
   factory QuizScoreLog.fromJson(Map<String, dynamic> json) => QuizScoreLog(
         id: (json['id'] as String?) ?? '',
         title: (json['title'] as String?) ?? 'Quiz',
-        correct: (json['correct'] as int?) ?? 0,
-        total: (json['total'] as int?) ?? 1,
-        percent: (json['percent'] as int?) ?? 0,
+        correct: (json['correct'] as num?)?.toInt() ?? 0,
+        total: (json['total'] as num?)?.toInt() ?? 1,
+        percent: (json['percent'] as num?)?.toInt() ?? 0,
         completedAt: DateTime.tryParse((json['completedAt'] as String?) ?? '') ??
             DateTime.now(),
       );

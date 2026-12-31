@@ -46,6 +46,20 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     if (_isListening) {
       await _stopMic();
     }
+    if (!SpeechService.isEnabled) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Pronunciation audio is muted. Turn on sound in Settings.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
     _ttsPulseTimer?.cancel();
     setState(() => _speakingPrompt = true);
     await SpeechService.speak(_currentSentence.sentence, rate: rate);
