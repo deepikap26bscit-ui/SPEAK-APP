@@ -5,6 +5,7 @@ import 'models/practice_resource.dart';
 import 'providers/speakora_store.dart';
 import 'screens/alphabet_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/pronunciation_words_screen.dart';
 import 'screens/vocabulary_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/login_screen.dart';
@@ -154,6 +155,14 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openPronunciation() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const PronunciationWordsScreen(),
+      ),
+    );
+  }
+
   void _selectTab(int index) {
     setState(() => _selectedIndex = index);
   }
@@ -206,6 +215,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenResource: _openResource,
             onOpenAlphabet: _openAlphabet,
             onOpenVocabulary: _openVocabulary,
+            onOpenPronunciation: _openPronunciation,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -257,6 +267,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                   onOpenVocabulary: () {
                     Navigator.of(context).pop();
                     _openVocabulary();
+                  },
+                  onOpenPronunciation: () {
+                    Navigator.of(context).pop();
+                    _openPronunciation();
                   },
                   onCycleTheme: store.cycleThemeMode,
                   onSignOut: _logoutAndRedirect,
@@ -377,6 +391,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onSelectCategory,
     required this.onOpenAlphabet,
     required this.onOpenVocabulary,
+    required this.onOpenPronunciation,
     required this.onCycleTheme,
     required this.onSignOut,
     required this.themeMode,
@@ -387,6 +402,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final VoidCallback onOpenAlphabet;
   final VoidCallback onOpenVocabulary;
+  final VoidCallback onOpenPronunciation;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
   final ThemeMode themeMode;
@@ -525,6 +541,13 @@ class _SpeakoraDrawer extends StatelessWidget {
               selected: false,
               trailingText: '20',
               onTap: onOpenVocabulary,
+            ),
+            _DrawerNavTile(
+              icon: Icons.record_voice_over_rounded,
+              label: 'Pronunciation Guide',
+              selected: false,
+              trailingText: '20',
+              onTap: onOpenPronunciation,
             ),
             _DrawerNavTile(
               icon: Icons.auto_stories_rounded,

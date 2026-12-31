@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:speakora/app.dart';
 import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/data/alphabet_data.dart';
+import 'package:speakora/data/pronunciation_words_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
 
@@ -268,6 +269,51 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(store.isVocabLearned('vocab_grateful'), isTrue);
+    expect(find.text('1 of 20 words practiced'), findsOneWidget);
+  });
+
+  test('Pronunciation dataset covers common words, mistakes, IPA, and examples',
+      () {
+    expect(pronunciationWordEntries.length, 20);
+    for (final entry in pronunciationWordEntries) {
+      expect(entry.word.isNotEmpty, isTrue);
+      expect(entry.ipa.isNotEmpty, isTrue);
+      expect(entry.phoneticGuide.isNotEmpty, isTrue);
+      expect(entry.commonMistake.isNotEmpty, isTrue);
+      expect(entry.meaning.isNotEmpty, isTrue);
+      expect(entry.example.isNotEmpty, isTrue);
+      expect(entry.tip.isNotEmpty, isTrue);
+    }
+    expect(
+      pronunciationWordEntries.map((e) => e.group).toSet().length,
+      PronunciationGroup.values.length,
+    );
+  });
+
+  testWidgets('Pronunciation Guide plays audio and tracks practiced words',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+
+    await tester.tap(find.text('Pronunciation'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Pronunciation Guide'), findsOneWidget);
+    expect(find.text('Wednesday'), findsWidgets);
+    expect(find.text('Hear Word'), findsOneWidget);
+    expect(find.text('0 of 20 words practiced'), findsOneWidget);
+
+    await tester.tap(find.text('Hear Word'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(store.isPronunciationLearned('pron_wednesday'), isTrue);
     expect(find.text('1 of 20 words practiced'), findsOneWidget);
   });
 }

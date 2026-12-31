@@ -31,6 +31,8 @@ class SpeakoraStore extends ChangeNotifier {
   final Set<String> _learnedLetters = <String>{};
   final Set<String> _learnedVocabIds = <String>{};
   final Set<String> _bookmarkedVocabIds = <String>{};
+  final Set<String> _learnedPronunciationIds = <String>{};
+  final Set<String> _bookmarkedPronunciationIds = <String>{};
   final List<UserAccount> _accounts = <UserAccount>[];
   String? _currentUserEmail;
   bool _rememberMe = true;
@@ -114,6 +116,41 @@ class SpeakoraStore extends ChangeNotifier {
       _bookmarkedVocabIds.remove(id);
     } else {
       _bookmarkedVocabIds.add(id);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  int get learnedPronunciationCount => _learnedPronunciationIds.length;
+
+  bool isPronunciationLearned(String id) =>
+      _learnedPronunciationIds.contains(id);
+
+  bool isPronunciationBookmarked(String id) =>
+      _bookmarkedPronunciationIds.contains(id);
+
+  void togglePronunciationLearned(String id) {
+    if (_learnedPronunciationIds.contains(id)) {
+      _learnedPronunciationIds.remove(id);
+    } else {
+      _learnedPronunciationIds.add(id);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void markPronunciationLearned(String id) {
+    if (_learnedPronunciationIds.add(id)) {
+      notifyListeners();
+      _persist();
+    }
+  }
+
+  void togglePronunciationBookmark(String id) {
+    if (_bookmarkedPronunciationIds.contains(id)) {
+      _bookmarkedPronunciationIds.remove(id);
+    } else {
+      _bookmarkedPronunciationIds.add(id);
     }
     notifyListeners();
     _persist();
@@ -344,6 +381,20 @@ class SpeakoraStore extends ChangeNotifier {
           ..addAll(rawVocabSaved.map((e) => e.toString()));
       }
 
+      final rawPronLearned = data['learnedPronunciationIds'] as List<dynamic>?;
+      if (rawPronLearned != null) {
+        _learnedPronunciationIds
+          ..clear()
+          ..addAll(rawPronLearned.map((e) => e.toString()));
+      }
+
+      final rawPronSaved = data['bookmarkedPronunciationIds'] as List<dynamic>?;
+      if (rawPronSaved != null) {
+        _bookmarkedPronunciationIds
+          ..clear()
+          ..addAll(rawPronSaved.map((e) => e.toString()));
+      }
+
       final rawAccounts = data['accounts'] as List<dynamic>?;
       if (rawAccounts != null) {
         _accounts
@@ -395,6 +446,8 @@ class SpeakoraStore extends ChangeNotifier {
       'learnedLetters': _learnedLetters.toList()..sort(),
       'learnedVocabIds': _learnedVocabIds.toList(),
       'bookmarkedVocabIds': _bookmarkedVocabIds.toList(),
+      'learnedPronunciationIds': _learnedPronunciationIds.toList(),
+      'bookmarkedPronunciationIds': _bookmarkedPronunciationIds.toList(),
     };
     await _storage.saveState(map);
   }
