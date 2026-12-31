@@ -28,6 +28,9 @@ class SpeakoraStore extends ChangeNotifier {
   final Map<String, String> _notesByResource = <String, String>{};
   final List<PracticeSessionLog> _sessions = <PracticeSessionLog>[];
   final List<PracticeResource> _customResources = <PracticeResource>[];
+  final Set<String> _learnedLetters = <String>{};
+  final Set<String> _learnedVocabIds = <String>{};
+  final Set<String> _bookmarkedVocabIds = <String>{};
   final List<UserAccount> _accounts = <UserAccount>[];
   String? _currentUserEmail;
   bool _rememberMe = true;
@@ -56,6 +59,65 @@ class SpeakoraStore extends ChangeNotifier {
   }
 
   bool get isSignedIn => currentUser != null;
+
+  int get learnedLettersCount => _learnedLetters.length;
+
+  bool isLetterLearned(String letter) =>
+      _learnedLetters.contains(letter.toUpperCase());
+
+  void toggleLetterLearned(String letter) {
+    final key = letter.toUpperCase();
+    if (_learnedLetters.contains(key)) {
+      _learnedLetters.remove(key);
+    } else {
+      _learnedLetters.add(key);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void markLetterLearned(String letter) {
+    final key = letter.toUpperCase();
+    if (_learnedLetters.add(key)) {
+      notifyListeners();
+      _persist();
+    }
+  }
+
+  int get learnedVocabCount => _learnedVocabIds.length;
+
+  int get bookmarkedVocabCount => _bookmarkedVocabIds.length;
+
+  bool isVocabLearned(String id) => _learnedVocabIds.contains(id);
+
+  bool isVocabBookmarked(String id) => _bookmarkedVocabIds.contains(id);
+
+  void toggleVocabLearned(String id) {
+    if (_learnedVocabIds.contains(id)) {
+      _learnedVocabIds.remove(id);
+    } else {
+      _learnedVocabIds.add(id);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void markVocabLearned(String id) {
+    if (_learnedVocabIds.add(id)) {
+      notifyListeners();
+      _persist();
+    }
+  }
+
+  void toggleVocabBookmark(String id) {
+    if (_bookmarkedVocabIds.contains(id)) {
+      _bookmarkedVocabIds.remove(id);
+    } else {
+      _bookmarkedVocabIds.add(id);
+    }
+    notifyListeners();
+    _persist();
+  }
 
   void _ensureDemoAccount() {
     final exists = _accounts.any((a) => a.email == demoEmail);
@@ -261,6 +323,27 @@ class SpeakoraStore extends ChangeNotifier {
           );
       }
 
+      final rawLetters = data['learnedLetters'] as List<dynamic>?;
+      if (rawLetters != null) {
+        _learnedLetters
+          ..clear()
+          ..addAll(rawLetters.map((e) => e.toString().toUpperCase()));
+      }
+
+      final rawVocabLearned = data['learnedVocabIds'] as List<dynamic>?;
+      if (rawVocabLearned != null) {
+        _learnedVocabIds
+          ..clear()
+          ..addAll(rawVocabLearned.map((e) => e.toString()));
+      }
+
+      final rawVocabSaved = data['bookmarkedVocabIds'] as List<dynamic>?;
+      if (rawVocabSaved != null) {
+        _bookmarkedVocabIds
+          ..clear()
+          ..addAll(rawVocabSaved.map((e) => e.toString()));
+      }
+
       final rawAccounts = data['accounts'] as List<dynamic>?;
       if (rawAccounts != null) {
         _accounts
@@ -309,6 +392,9 @@ class SpeakoraStore extends ChangeNotifier {
       'notesByResource': _notesByResource,
       'sessions': _sessions.take(100).map((s) => s.toJson()).toList(),
       'customResources': _customResources.map((r) => r.toJson()).toList(),
+      'learnedLetters': _learnedLetters.toList()..sort(),
+      'learnedVocabIds': _learnedVocabIds.toList(),
+      'bookmarkedVocabIds': _bookmarkedVocabIds.toList(),
     };
     await _storage.saveState(map);
   }

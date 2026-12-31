@@ -12,9 +12,11 @@ class ProgressScreen extends StatelessWidget {
   const ProgressScreen({
     super.key,
     required this.onOpenResource,
+    this.onLogout,
   });
 
   final ValueChanged<PracticeResource> onOpenResource;
+  final VoidCallback? onLogout;
 
   String _dayLabel(DateTime date) {
     const days = <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -83,24 +85,34 @@ class ProgressScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign Out of SPEAKORA?'),
+        title: const Text('Logout of SPEAKORA?'),
         content: const Text(
-          'Your progress, bookmarks, and notes stay safely saved on this device.',
+          'You will be redirected to the login page. Your progress, bookmarks, and notes stay safely saved on this device.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text('Cancel'),
           ),
-          FilledButton(
+          FilledButton.icon(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign Out'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            icon: const Icon(Icons.logout_rounded, size: 17),
+            label: const Text('Logout'),
           ),
         ],
       ),
     );
     if (confirmed == true && context.mounted) {
-      SpeakoraScope.of(context).signOut();
+      if (onLogout != null) {
+        onLogout!();
+      } else {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        SpeakoraScope.of(context).signOut();
+      }
     }
   }
 
@@ -119,15 +131,110 @@ class ProgressScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
           Text(
-            'Your Progress',
+            'Profile & Settings',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 2),
           Text(
-            'Track consistency, mastery, and study settings.',
+            'Manage your account, progress, and study preferences.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+
+          if (store.currentUser != null) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: colors.primaryContainer,
+                          foregroundColor: colors.onPrimaryContainer,
+                          child: Text(
+                            store.currentUser!.initials,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                store.currentUser!.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                store.currentUser!.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 5),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.teal.withValues(
+                                    alpha: isDark ? 0.24 : 0.12,
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  'Signed in locally',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark
+                                        ? const Color(0xFF3CCAB6)
+                                        : AppColors.teal,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _confirmSignOut(context),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colors.error,
+                          side: BorderSide(
+                            color: colors.error.withValues(alpha: 0.45),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.logout_rounded, size: 18),
+                        label: const Text(
+                          'Logout',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // Mastery Banner
           Container(
@@ -482,7 +589,7 @@ class ProgressScreen extends StatelessWidget {
 
           // Settings & Preferences
           Text(
-            'Preferences',
+            'Settings',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 10),
@@ -589,52 +696,45 @@ class ProgressScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const Divider(height: 28),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: colors.errorContainer.withValues(
+                          alpha: isDark ? 0.5 : 0.75,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.logout_rounded,
+                        size: 19,
+                        color: colors.onErrorContainer,
+                      ),
+                    ),
+                    title: Text(
+                      'Logout Account',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: colors.error,
+                          ),
+                    ),
+                    subtitle: Text(
+                      'Return to the login page on this device',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: colors.error,
+                    ),
+                    onTap: () => _confirmSignOut(context),
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 18),
-
-          if (store.currentUser != null) ...[
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 8,
-                ),
-                leading: CircleAvatar(
-                  radius: 22,
-                  backgroundColor: colors.primaryContainer,
-                  foregroundColor: colors.onPrimaryContainer,
-                  child: Text(
-                    store.currentUser!.initials,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                title: Text(
-                  store.currentUser!.name,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                subtitle: Text(
-                  store.currentUser!.email,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                trailing: OutlinedButton.icon(
-                  onPressed: () => _confirmSignOut(context),
-                  icon: Icon(
-                    Icons.logout_rounded,
-                    size: 16,
-                    color: colors.error,
-                  ),
-                  label: Text(
-                    'Sign Out',
-                    style: TextStyle(color: colors.error),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
 
           Center(
             child: Column(

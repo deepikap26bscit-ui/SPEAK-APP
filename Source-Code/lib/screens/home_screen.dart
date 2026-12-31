@@ -13,6 +13,8 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.onOpenResource,
+    required this.onOpenAlphabet,
+    required this.onOpenVocabulary,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -22,6 +24,8 @@ class HomeScreen extends StatefulWidget {
   });
 
   final ValueChanged<PracticeResource> onOpenResource;
+  final VoidCallback onOpenAlphabet;
+  final VoidCallback onOpenVocabulary;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -253,6 +257,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   // ── Quick Navigation Menu Strip ──
                   _QuickNavMenu(
+                    onOpenAlphabet: widget.onOpenAlphabet,
+                    onOpenVocabulary: widget.onOpenVocabulary,
                     onOpenLibrary: () => widget.onSelectCategory(null),
                     onOpenPairs: () => widget.onGoToPracticeTab(0),
                     onOpenQuiz: () => widget.onGoToPracticeTab(1),
@@ -260,6 +266,38 @@ class _HomeScreenState extends State<HomeScreen> {
                     onOpenSaved: () => widget.onGoToPracticeTab(3),
                     onOpenProgress: () => widget.onNavigateTab(3),
                   ),
+                  const SizedBox(height: 18),
+
+                  // ── Featured A-Z Alphabet & Vocabulary Audio Cards ──
+                  if (width >= 760)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _AlphabetFeatureCard(
+                            learnedCount: store.learnedLettersCount,
+                            onTap: widget.onOpenAlphabet,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _VocabularyFeatureCard(
+                            learnedCount: store.learnedVocabCount,
+                            onTap: widget.onOpenVocabulary,
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    _AlphabetFeatureCard(
+                      learnedCount: store.learnedLettersCount,
+                      onTap: widget.onOpenAlphabet,
+                    ),
+                    const SizedBox(height: 12),
+                    _VocabularyFeatureCard(
+                      learnedCount: store.learnedVocabCount,
+                      onTap: widget.onOpenVocabulary,
+                    ),
+                  ],
                   const SizedBox(height: 20),
 
                   // ── Momentum Stats (2x2 on narrow phones, 4-across on wide) ──
@@ -656,8 +694,265 @@ class _WelcomeHeroCard extends StatelessWidget {
   }
 }
 
+class _AlphabetFeatureCard extends StatelessWidget {
+  const _AlphabetFeatureCard({
+    required this.learnedCount,
+    required this.onTap,
+  });
+
+  final int learnedCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: AppColors.teal.withValues(alpha: isDark ? 0.45 : 0.28),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? <Color>[
+                      const Color(0xFF0E3A36),
+                      const Color(0xFF1A2247),
+                    ]
+                  : <Color>[
+                      const Color(0xFFE6FAF6),
+                      const Color(0xFFEEEDFF),
+                    ],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.teal, AppColors.indigo],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Center(
+                  child: Text(
+                    'A–Z',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'English Alphabet Audio',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.teal.withValues(
+                              alpha: isDark ? 0.35 : 0.16,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$learnedCount/26',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? const Color(0xFF66E2D0)
+                                  : AppColors.teal,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Learn A to Z with phonetic pronunciation, examples & speaker buttons.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              CircleAvatar(
+                radius: 19,
+                backgroundColor: AppColors.teal,
+                foregroundColor: Colors.white,
+                child: const Icon(Icons.volume_up_rounded, size: 19),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VocabularyFeatureCard extends StatelessWidget {
+  const _VocabularyFeatureCard({
+    required this.learnedCount,
+    required this.onTap,
+  });
+
+  final int learnedCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: AppColors.indigo.withValues(alpha: isDark ? 0.45 : 0.25),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? <Color>[
+                      const Color(0xFF231F54),
+                      const Color(0xFF3A1F47),
+                    ]
+                  : <Color>[
+                      const Color(0xFFEEEBFF),
+                      const Color(0xFFFDEEE9),
+                    ],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.indigo, AppColors.coral],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.menu_book_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Vocabulary Builder',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.indigo.withValues(
+                              alpha: isDark ? 0.35 : 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$learnedCount/20',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? const Color(0xFFB5B7FF)
+                                  : AppColors.indigo,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'English words with meanings, IPA, examples & audio.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const CircleAvatar(
+                radius: 19,
+                backgroundColor: AppColors.indigo,
+                foregroundColor: Colors.white,
+                child: Icon(Icons.volume_up_rounded, size: 19),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickNavMenu extends StatelessWidget {
   const _QuickNavMenu({
+    required this.onOpenAlphabet,
+    required this.onOpenVocabulary,
     required this.onOpenLibrary,
     required this.onOpenPairs,
     required this.onOpenQuiz,
@@ -666,6 +961,8 @@ class _QuickNavMenu extends StatelessWidget {
     required this.onOpenProgress,
   });
 
+  final VoidCallback onOpenAlphabet;
+  final VoidCallback onOpenVocabulary;
   final VoidCallback onOpenLibrary;
   final VoidCallback onOpenPairs;
   final VoidCallback onOpenQuiz;
@@ -681,6 +978,18 @@ class _QuickNavMenu extends StatelessWidget {
       Color color,
       VoidCallback onTap,
     })>[
+      (
+        icon: Icons.sort_by_alpha_rounded,
+        label: 'A–Z Audio',
+        color: AppColors.teal,
+        onTap: onOpenAlphabet,
+      ),
+      (
+        icon: Icons.menu_book_rounded,
+        label: 'Vocabulary',
+        color: AppColors.violet,
+        onTap: onOpenVocabulary,
+      ),
       (
         icon: Icons.auto_stories_rounded,
         label: 'Library',
@@ -712,8 +1021,8 @@ class _QuickNavMenu extends StatelessWidget {
         onTap: onOpenSaved,
       ),
       (
-        icon: Icons.insights_rounded,
-        label: 'Progress',
+        icon: Icons.person_rounded,
+        label: 'Profile',
         color: AppColors.sky,
         onTap: onOpenProgress,
       ),

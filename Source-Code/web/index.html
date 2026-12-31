@@ -53,6 +53,24 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    window.speakoraSpeak = function (text, rate) {
+      if (!('speechSynthesis' in window)) {
+        return false;
+      }
+      window.speechSynthesis.cancel();
+      var utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = typeof rate === 'number' ? rate : 0.85;
+      window.speechSynthesis.speak(utterance);
+      return true;
+    };
+    window.speakoraStop = function () {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:speakora/app.dart';
 import 'package:speakora/core/app_constants.dart';
+import 'package:speakora/data/alphabet_data.dart';
+import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
 
 SpeakoraStore _signedInStore() {
@@ -125,7 +127,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('LEARNING CATEGORIES'), findsOneWidget);
-    expect(find.text('Sign Out'), findsOneWidget);
+    expect(find.text('Logout'), findsOneWidget);
+  });
+
+  testWidgets('Profile & Settings logout redirects user to Login page',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+
+    await tester.tap(find.byType(NavigationDestination).at(3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Profile & Settings'), findsOneWidget);
+    expect(find.text('Alex Rivera'), findsOneWidget);
+    expect(find.text('Logout'), findsOneWidget);
+
+    await tester.tap(find.text('Logout'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Logout of SPEAKORA?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Logout'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(store.isSignedIn, isFalse);
+    expect(find.text('Email Address'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
   });
 
   testWidgets('Wide tablet viewport uses split Login and NavigationRail home',
@@ -152,5 +187,87 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Welcome back, Alex!'), findsOneWidget);
+  });
+
+  test('Alphabet dataset covers all 26 English letters A through Z', () {
+    expect(alphabetEntries.length, 26);
+    final letters = alphabetEntries.map((e) => e.letter).join();
+    expect(letters, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    for (final entry in alphabetEntries) {
+      expect(entry.pronunciationName.isNotEmpty, isTrue);
+      expect(entry.ipa.isNotEmpty, isTrue);
+      expect(entry.exampleWord.isNotEmpty, isTrue);
+      expect(entry.tip.isNotEmpty, isTrue);
+    }
+    expect(alphabetEntries.where((e) => e.isVowel).length, 5);
+  });
+
+  testWidgets('Alphabet screen displays audio buttons and tracks learned letters',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+
+    await tester.tap(find.text('A–Z Audio'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('English Alphabet (A–Z)'), findsOneWidget);
+    expect(find.text('Listen "A"'), findsOneWidget);
+    expect(find.text('0 of 26 letters practiced'), findsOneWidget);
+
+    await tester.tap(find.text('Listen "A"'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(store.isLetterLearned('A'), isTrue);
+    expect(find.text('1 of 26 letters practiced'), findsOneWidget);
+  });
+
+  test('Vocabulary dataset provides meanings, IPA, examples, and categories', () {
+    expect(vocabularyEntries.length, 20);
+    for (final entry in vocabularyEntries) {
+      expect(entry.word.isNotEmpty, isTrue);
+      expect(entry.ipa.isNotEmpty, isTrue);
+      expect(entry.phoneticGuide.isNotEmpty, isTrue);
+      expect(entry.meaning.isNotEmpty, isTrue);
+      expect(entry.example.isNotEmpty, isTrue);
+      expect(entry.synonyms.isNotEmpty, isTrue);
+    }
+    expect(
+      vocabularyEntries.map((e) => e.category).toSet().length,
+      VocabCategory.values.length,
+    );
+  });
+
+  testWidgets('Vocabulary screen plays audio and tracks practiced words',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(SpeakoraApp(store: store));
+    await tester.pump();
+
+    await tester.tap(find.text('Vocabulary'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Vocabulary Builder'), findsOneWidget);
+    expect(find.text('Grateful'), findsWidgets);
+    expect(find.text('Pronounce'), findsOneWidget);
+    expect(find.text('0 of 20 words practiced'), findsOneWidget);
+
+    await tester.tap(find.text('Pronounce'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(store.isVocabLearned('vocab_grateful'), isTrue);
+    expect(find.text('1 of 20 words practiced'), findsOneWidget);
   });
 }

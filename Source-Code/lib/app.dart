@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'core/app_constants.dart';
 import 'models/practice_resource.dart';
 import 'providers/speakora_store.dart';
+import 'screens/alphabet_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/vocabulary_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/practice_hub_screen.dart';
@@ -22,6 +24,7 @@ class SpeakoraApp extends StatefulWidget {
 }
 
 class _SpeakoraAppState extends State<SpeakoraApp> {
+  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   late final SpeakoraStore _store;
   late final bool _ownsStore;
 
@@ -40,6 +43,16 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
     super.dispose();
   }
 
+  void _handleSignOut() {
+    _store.signOut();
+    _scaffoldMessengerKey.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text('You have been logged out.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SpeakoraScope(
@@ -50,13 +63,17 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
           return MaterialApp(
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
+            scaffoldMessengerKey: _scaffoldMessengerKey,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: _store.themeMode,
             home: AnimatedSwitcher(
               duration: const Duration(milliseconds: 280),
               child: _store.isSignedIn
-                  ? const _SpeakoraShell(key: ValueKey('shell'))
+                  ? _SpeakoraShell(
+                      key: const ValueKey('shell'),
+                      onLogout: _handleSignOut,
+                    )
                   : const LoginScreen(key: ValueKey('login')),
             ),
           );
@@ -67,7 +84,9 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
 }
 
 class _SpeakoraShell extends StatefulWidget {
-  const _SpeakoraShell();
+  const _SpeakoraShell({super.key, required this.onLogout});
+
+  final VoidCallback onLogout;
 
   @override
   State<_SpeakoraShell> createState() => _SpeakoraShellState();
@@ -105,9 +124,9 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
       label: 'Practice',
     ),
     (
-      icon: Icons.insights_outlined,
-      selectedIcon: Icons.insights_rounded,
-      label: 'Progress',
+      icon: Icons.person_outline_rounded,
+      selectedIcon: Icons.person_rounded,
+      label: 'Profile',
     ),
   ];
 
@@ -115,6 +134,22 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PracticeScreen(resource: resource),
+      ),
+    );
+  }
+
+  void _openAlphabet() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AlphabetScreen(),
+      ),
+    );
+  }
+
+  void _openVocabulary() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const VocabularyScreen(),
       ),
     );
   }
@@ -147,6 +182,11 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     });
   }
 
+  void _logoutAndRedirect() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    widget.onLogout();
+  }
+
   void _openMenuDrawer() {
     _scaffoldKey.currentState?.openDrawer();
   }
@@ -164,6 +204,8 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
         final pages = <Widget>[
           HomeScreen(
             onOpenResource: _openResource,
+            onOpenAlphabet: _openAlphabet,
+            onOpenVocabulary: _openVocabulary,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -185,6 +227,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
           ),
           ProgressScreen(
             onOpenResource: _openResource,
+            onLogout: _logoutAndRedirect,
           ),
         ];
 
@@ -207,8 +250,16 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                     Navigator.of(context).pop();
                     _goToLibraryCategory(cat);
                   },
+                  onOpenAlphabet: () {
+                    Navigator.of(context).pop();
+                    _openAlphabet();
+                  },
+                  onOpenVocabulary: () {
+                    Navigator.of(context).pop();
+                    _openVocabulary();
+                  },
                   onCycleTheme: store.cycleThemeMode,
-                  onSignOut: store.signOut,
+                  onSignOut: _logoutAndRedirect,
                   themeMode: store.themeMode,
                 ),
           body: useRail
@@ -261,9 +312,9 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                                     ),
                                     const SizedBox(height: 8),
                                     Tooltip(
-                                      message: 'Sign out',
+                                      message: 'Logout',
                                       child: IconButton(
-                                        onPressed: store.signOut,
+                                        onPressed: _logoutAndRedirect,
                                         icon: Icon(
                                           Icons.logout_rounded,
                                           color: colors.error,
@@ -324,6 +375,8 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelectTab,
     required this.onSelectCategory,
+    required this.onOpenAlphabet,
+    required this.onOpenVocabulary,
     required this.onCycleTheme,
     required this.onSignOut,
     required this.themeMode,
@@ -332,6 +385,8 @@ class _SpeakoraDrawer extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelectTab;
   final ValueChanged<ResourceCategory?> onSelectCategory;
+  final VoidCallback onOpenAlphabet;
+  final VoidCallback onOpenVocabulary;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
   final ThemeMode themeMode;
@@ -458,6 +513,20 @@ class _SpeakoraDrawer extends StatelessWidget {
               onTap: () => onSelectTab(0),
             ),
             _DrawerNavTile(
+              icon: Icons.sort_by_alpha_rounded,
+              label: 'A–Z Alphabet Audio',
+              selected: false,
+              trailingText: '26',
+              onTap: onOpenAlphabet,
+            ),
+            _DrawerNavTile(
+              icon: Icons.menu_book_rounded,
+              label: 'Vocabulary Builder',
+              selected: false,
+              trailingText: '20',
+              onTap: onOpenVocabulary,
+            ),
+            _DrawerNavTile(
               icon: Icons.auto_stories_rounded,
               label: 'Resource Library',
               selected: selectedIndex == 1,
@@ -471,8 +540,8 @@ class _SpeakoraDrawer extends StatelessWidget {
               onTap: () => onSelectTab(2),
             ),
             _DrawerNavTile(
-              icon: Icons.insights_rounded,
-              label: 'Progress & Settings',
+              icon: Icons.person_rounded,
+              label: 'Profile & Settings',
               selected: selectedIndex == 3,
               onTap: () => onSelectTab(3),
             ),
@@ -554,7 +623,7 @@ class _SpeakoraDrawer extends StatelessWidget {
               ),
               leading: Icon(Icons.logout_rounded, color: colors.error),
               title: Text(
-                'Sign Out',
+                'Logout',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: colors.error,
                     ),
