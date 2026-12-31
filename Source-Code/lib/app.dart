@@ -4,6 +4,7 @@ import 'core/app_constants.dart';
 import 'models/practice_resource.dart';
 import 'providers/speakora_store.dart';
 import 'screens/alphabet_screen.dart';
+import 'screens/beginner_activities_screen.dart';
 import 'screens/daily_sentences_screen.dart';
 import 'screens/grammar_screen.dart';
 import 'screens/home_screen.dart';
@@ -216,6 +217,14 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openBeginnerActivities() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const BeginnerActivitiesScreen(),
+      ),
+    );
+  }
+
   void _openSearch([String initialQuery = '']) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -275,6 +284,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenGrammar: _openGrammar,
             onOpenDailySentences: _openDailySentences,
             onOpenMcqQuiz: _openMcqQuiz,
+            onOpenBeginnerActivities: _openBeginnerActivities,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -352,6 +362,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                   onOpenMcqQuiz: () {
                     Navigator.of(context).pop();
                     _openMcqQuiz();
+                  },
+                  onOpenBeginnerActivities: () {
+                    Navigator.of(context).pop();
+                    _openBeginnerActivities();
                   },
                   onOpenSearch: () {
                     Navigator.of(context).pop();
@@ -483,6 +497,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onOpenGrammar,
     required this.onOpenDailySentences,
     required this.onOpenMcqQuiz,
+    required this.onOpenBeginnerActivities,
     required this.onOpenSearch,
     required this.onCycleTheme,
     required this.onSignOut,
@@ -501,6 +516,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final VoidCallback onOpenGrammar;
   final VoidCallback onOpenDailySentences;
   final VoidCallback onOpenMcqQuiz;
+  final VoidCallback onOpenBeginnerActivities;
   final VoidCallback onOpenSearch;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
@@ -695,6 +711,13 @@ class _SpeakoraDrawer extends StatelessWidget {
               selected: false,
               trailingText: '16',
               onTap: onOpenMcqQuiz,
+            ),
+            _DrawerNavTile(
+              icon: Icons.extension_rounded,
+              label: 'Beginner Activities',
+              selected: false,
+              trailingText: '4',
+              onTap: onOpenBeginnerActivities,
             ),
             _DrawerNavTile(
               icon: Icons.auto_stories_rounded,

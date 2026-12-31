@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:speakora/app.dart';
 import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/data/alphabet_data.dart';
+import 'package:speakora/data/beginner_activities_data.dart';
 import 'package:speakora/data/daily_sentences_data.dart';
 import 'package:speakora/data/grammar_data.dart';
 import 'package:speakora/data/listening_data.dart';
@@ -12,6 +13,7 @@ import 'package:speakora/data/speaking_sentences_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
+import 'package:speakora/screens/beginner_activities_screen.dart';
 import 'package:speakora/screens/daily_sentences_screen.dart';
 import 'package:speakora/screens/grammar_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
@@ -626,5 +628,52 @@ void main() {
     expect(find.text('Answer Review'), findsOneWidget);
     expect(store.mcqBestPercent, 100);
     expect(store.mcqAttempts, 1);
+  });
+
+  test('Beginner activities datasets are complete and well-formed', () {
+    expect(sentenceBuildPuzzles.length, 5);
+    expect(letterSortRounds.length, 8);
+    expect(beginnerWordMatches.length, 5);
+    for (final puzzle in sentenceBuildPuzzles) {
+      expect(puzzle.shuffledWords.length, puzzle.correctWords.length);
+    }
+  });
+
+  testWidgets('Beginner Activities buttons work for Build and Vowels tabs',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(home: BeginnerActivitiesScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Beginner Activities'), findsOneWidget);
+    expect(find.text('Greet someone warmly'), findsOneWidget);
+
+    await tester.tap(find.text('Hello,'));
+    await tester.tap(find.text('how'));
+    await tester.tap(find.text('are'));
+    await tester.tap(find.text('you?'));
+    await tester.pump();
+
+    await tester.tap(find.text('Check Answer'));
+    await tester.pump();
+    expect(find.textContaining('Correct!'), findsOneWidget);
+
+    await tester.tap(find.text('Vowels'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Is "A" a Vowel or a Consonant?'), findsOneWidget);
+    await tester.tap(find.text('Vowel'));
+    await tester.pump();
+    expect(find.textContaining('Correct!'), findsOneWidget);
   });
 }
