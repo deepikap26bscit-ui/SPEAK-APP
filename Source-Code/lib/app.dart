@@ -8,6 +8,7 @@ import 'screens/home_screen.dart';
 import 'screens/pronunciation_words_screen.dart';
 import 'screens/vocabulary_screen.dart';
 import 'screens/library_screen.dart';
+import 'screens/listening_practice_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/practice_hub_screen.dart';
 import 'screens/practice_screen.dart';
@@ -171,6 +172,14 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _openListening() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ListeningPracticeScreen(),
+      ),
+    );
+  }
+
   void _openSearch([String initialQuery = '']) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -225,6 +234,7 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
             onOpenVocabulary: _openVocabulary,
             onOpenPronunciation: _openPronunciation,
             onOpenWordOfTheDay: _openWordOfTheDay,
+            onOpenListening: _openListening,
             onSelectCategory: _goToLibraryCategory,
             onGoToPracticeTab: _goToPracticeTab,
             onNavigateTab: _selectTab,
@@ -282,6 +292,10 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
                   onOpenWordOfTheDay: () {
                     Navigator.of(context).pop();
                     _openWordOfTheDay();
+                  },
+                  onOpenListening: () {
+                    Navigator.of(context).pop();
+                    _openListening();
                   },
                   onOpenSearch: () {
                     Navigator.of(context).pop();
@@ -408,6 +422,7 @@ class _SpeakoraDrawer extends StatelessWidget {
     required this.onOpenVocabulary,
     required this.onOpenPronunciation,
     required this.onOpenWordOfTheDay,
+    required this.onOpenListening,
     required this.onOpenSearch,
     required this.onCycleTheme,
     required this.onSignOut,
@@ -421,6 +436,7 @@ class _SpeakoraDrawer extends StatelessWidget {
   final VoidCallback onOpenVocabulary;
   final VoidCallback onOpenPronunciation;
   final VoidCallback onOpenWordOfTheDay;
+  final VoidCallback onOpenListening;
   final VoidCallback onOpenSearch;
   final VoidCallback onCycleTheme;
   final VoidCallback onSignOut;
@@ -580,6 +596,13 @@ class _SpeakoraDrawer extends StatelessWidget {
               selected: false,
               trailingText: '20',
               onTap: onOpenPronunciation,
+            ),
+            _DrawerNavTile(
+              icon: Icons.headphones_rounded,
+              label: 'Listening Practice',
+              selected: false,
+              trailingText: '15',
+              onTap: onOpenListening,
             ),
             _DrawerNavTile(
               icon: Icons.auto_stories_rounded,

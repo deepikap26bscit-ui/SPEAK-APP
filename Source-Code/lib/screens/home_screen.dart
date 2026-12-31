@@ -21,6 +21,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenVocabulary,
     required this.onOpenPronunciation,
     required this.onOpenWordOfTheDay,
+    required this.onOpenListening,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
     required this.onNavigateTab,
@@ -34,6 +35,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenVocabulary;
   final VoidCallback onOpenPronunciation;
   final VoidCallback onOpenWordOfTheDay;
+  final VoidCallback onOpenListening;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
   final ValueChanged<int> onNavigateTab;
@@ -314,6 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onOpenAlphabet: widget.onOpenAlphabet,
                     onOpenVocabulary: widget.onOpenVocabulary,
                     onOpenPronunciation: widget.onOpenPronunciation,
+                    onOpenListening: widget.onOpenListening,
                     onOpenLibrary: () => widget.onSelectCategory(null),
                     onOpenPairs: () => widget.onGoToPracticeTab(0),
                     onOpenQuiz: () => widget.onGoToPracticeTab(1),
@@ -388,6 +391,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: widget.onOpenPronunciation,
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  _ListeningFeatureCard(
+                    completedCount: store.completedListeningCount,
+                    onTap: widget.onOpenListening,
+                  ),
                   const SizedBox(height: 20),
 
                   // ── Momentum Stats (2x2 on narrow phones, 4-across on wide) ──
@@ -1426,11 +1434,137 @@ class _PronunciationFeatureCard extends StatelessWidget {
   }
 }
 
+class _ListeningFeatureCard extends StatelessWidget {
+  const _ListeningFeatureCard({
+    required this.completedCount,
+    required this.onTap,
+  });
+
+  final int completedCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: AppColors.sky.withValues(alpha: isDark ? 0.45 : 0.25),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? <Color>[
+                      const Color(0xFF132D46),
+                      const Color(0xFF1F214A),
+                    ]
+                  : <Color>[
+                      const Color(0xFFE7F4FD),
+                      const Color(0xFFEEEDFF),
+                    ],
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.sky, AppColors.indigo],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.headphones_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Listening Practice',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.sky.withValues(
+                              alpha: isDark ? 0.35 : 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$completedCount/15',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? const Color(0xFF81D4FA)
+                                  : AppColors.sky,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Guided English audio drills with Play, Pause, Replay & Ear-Training.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const CircleAvatar(
+                radius: 19,
+                backgroundColor: AppColors.sky,
+                foregroundColor: Colors.white,
+                child: Icon(Icons.play_arrow_rounded, size: 22),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickNavMenu extends StatelessWidget {
   const _QuickNavMenu({
     required this.onOpenAlphabet,
     required this.onOpenVocabulary,
     required this.onOpenPronunciation,
+    required this.onOpenListening,
     required this.onOpenLibrary,
     required this.onOpenPairs,
     required this.onOpenQuiz,
@@ -1442,6 +1576,7 @@ class _QuickNavMenu extends StatelessWidget {
   final VoidCallback onOpenAlphabet;
   final VoidCallback onOpenVocabulary;
   final VoidCallback onOpenPronunciation;
+  final VoidCallback onOpenListening;
   final VoidCallback onOpenLibrary;
   final VoidCallback onOpenPairs;
   final VoidCallback onOpenQuiz;
@@ -1474,6 +1609,12 @@ class _QuickNavMenu extends StatelessWidget {
         label: 'Pronunciation',
         color: AppColors.coral,
         onTap: onOpenPronunciation,
+      ),
+      (
+        icon: Icons.headphones_rounded,
+        label: 'Listening',
+        color: AppColors.sky,
+        onTap: onOpenListening,
       ),
       (
         icon: Icons.auto_stories_rounded,

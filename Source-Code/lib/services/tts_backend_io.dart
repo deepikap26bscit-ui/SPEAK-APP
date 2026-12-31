@@ -16,6 +16,15 @@ Future<bool> speakText(String text, {double rate = 0.85}) async {
   }
 }
 
+Future<void> pauseSpeaking() async {
+  // Android TextToSpeech has stop() rather than mid-utterance pause().
+  await stopSpeaking();
+}
+
+Future<bool> resumeSpeaking() async {
+  return false;
+}
+
 Future<void> stopSpeaking() async {
   try {
     await _channel.invokeMethod<bool>('stop');

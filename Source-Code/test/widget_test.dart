@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:speakora/app.dart';
 import 'package:speakora/core/app_constants.dart';
 import 'package:speakora/data/alphabet_data.dart';
+import 'package:speakora/data/listening_data.dart';
 import 'package:speakora/data/pronunciation_words_data.dart';
 import 'package:speakora/data/vocabulary_data.dart';
 import 'package:speakora/data/word_of_the_day_data.dart';
 import 'package:speakora/providers/speakora_store.dart';
+import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
 
 SpeakoraStore _signedInStore() {
@@ -384,5 +386,55 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('Voiceless & Voiced TH'), findsOneWidget);
+  });
+
+  test('Listening dataset covers 15 tracks across all 3 listening groups', () {
+    expect(listeningTracks.length, 15);
+    expect(
+      listeningTracks.map((t) => t.group).toSet().length,
+      ListeningGroup.values.length,
+    );
+    for (final track in listeningTracks) {
+      expect(track.word.isNotEmpty, isTrue);
+      expect(track.ipa.isNotEmpty, isTrue);
+      expect(track.meaning.isNotEmpty, isTrue);
+      expect(track.example.isNotEmpty, isTrue);
+      expect(track.durationMs, greaterThan(0));
+    }
+  });
+
+  testWidgets('Listening Practice Play, Pause, and Replay controls work cleanly',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: const MaterialApp(home: ListeningPracticeScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Listening Practice'), findsOneWidget);
+    expect(find.textContaining('READY'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
+    expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('Replay Audio'), findsOneWidget);
+
+    await tester.tap(find.text('Play'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('PLAYING'), findsOneWidget);
+    expect(store.isListeningCompleted('listen_ship_sheep'), isTrue);
+
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
+    expect(find.textContaining('PAUSED'), findsOneWidget);
+
+    await tester.tap(find.text('Replay Audio'));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.textContaining('PLAYING'), findsOneWidget);
   });
 }

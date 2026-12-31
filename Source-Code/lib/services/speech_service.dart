@@ -8,5 +8,9 @@ abstract final class SpeechService {
     return backend.speakText(trimmed, rate: rate);
   }
 
+  static Future<void> pause() => backend.pauseSpeaking();
+
+  static Future<bool> resume() => backend.resumeSpeaking();
+
   static Future<void> stop() => backend.stopSpeaking();
 }
