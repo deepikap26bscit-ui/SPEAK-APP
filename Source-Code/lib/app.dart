@@ -9,6 +9,7 @@ import 'screens/practice_hub_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/speakora_logo.dart';
 
 class SpeakoraApp extends StatefulWidget {
   const SpeakoraApp({super.key, this.store});
@@ -67,11 +68,42 @@ class _SpeakoraShell extends StatefulWidget {
 }
 
 class _SpeakoraShellState extends State<_SpeakoraShell> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
   int _selectedIndex = 0;
   ResourceCategory? _libraryCategory;
   int _libraryCategoryRevision = 0;
+  String _librarySearchQuery = '';
+  int _librarySearchRevision = 0;
   int _practiceSubTab = 0;
   int _practiceSubTabRevision = 0;
+
+  static const _destinations = <({
+    IconData icon,
+    IconData selectedIcon,
+    String label,
+  })>[
+    (
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
+      label: 'Home',
+    ),
+    (
+      icon: Icons.auto_stories_outlined,
+      selectedIcon: Icons.auto_stories_rounded,
+      label: 'Library',
+    ),
+    (
+      icon: Icons.graphic_eq_outlined,
+      selectedIcon: Icons.graphic_eq_rounded,
+      label: 'Practice',
+    ),
+    (
+      icon: Icons.insights_outlined,
+      selectedIcon: Icons.insights_rounded,
+      label: 'Progress',
+    ),
+  ];
 
   void _openResource(PracticeResource resource) {
     Navigator.of(context).push(
@@ -81,10 +113,22 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     );
   }
 
+  void _selectTab(int index) {
+    setState(() => _selectedIndex = index);
+  }
+
   void _goToLibraryCategory(ResourceCategory? category) {
     setState(() {
       _libraryCategory = category;
       _libraryCategoryRevision++;
+      _selectedIndex = 1;
+    });
+  }
+
+  void _goToLibrarySearch(String query) {
+    setState(() {
+      _librarySearchQuery = query.trim();
+      _librarySearchRevision++;
       _selectedIndex = 1;
     });
   }
@@ -97,70 +141,381 @@ class _SpeakoraShellState extends State<_SpeakoraShell> {
     });
   }
 
+  void _openMenuDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final destinations = <Widget>[
-      HomeScreen(
-        onOpenResource: _openResource,
-        onSelectCategory: _goToLibraryCategory,
-        onGoToPracticeTab: _goToPracticeTab,
-        isActive: _selectedIndex == 0,
-      ),
-      LibraryScreen(
-        onOpenResource: _openResource,
-        initialCategory: _libraryCategory,
-        categoryRevision: _libraryCategoryRevision,
-      ),
-      PracticeHubScreen(
-        onOpenResource: _openResource,
-        initialSubTab: _practiceSubTab,
-        subTabRevision: _practiceSubTabRevision,
-      ),
-      ProgressScreen(
-        onOpenResource: _openResource,
-      ),
-    ];
+    final colors = Theme.of(context).colorScheme;
+    final store = SpeakoraScope.of(context);
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: destinations,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useRail = constraints.maxWidth >= 720;
+        final extendedRail = constraints.maxWidth >= 1040;
+
+        final pages = <Widget>[
+          HomeScreen(
+            onOpenResource: _openResource,
+            onSelectCategory: _goToLibraryCategory,
+            onGoToPracticeTab: _goToPracticeTab,
+            onNavigateTab: _selectTab,
+            onSearchLibrary: _goToLibrarySearch,
+            onOpenMenu: useRail ? null : _openMenuDrawer,
+            isActive: _selectedIndex == 0,
           ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: const <NavigationDestination>[
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
+          LibraryScreen(
+            onOpenResource: _openResource,
+            initialCategory: _libraryCategory,
+            categoryRevision: _libraryCategoryRevision,
+            initialSearchQuery: _librarySearchQuery,
+            searchRevision: _librarySearchRevision,
+          ),
+          PracticeHubScreen(
+            onOpenResource: _openResource,
+            initialSubTab: _practiceSubTab,
+            subTabRevision: _practiceSubTabRevision,
+          ),
+          ProgressScreen(
+            onOpenResource: _openResource,
+          ),
+        ];
+
+        final content = IndexedStack(
+          index: _selectedIndex,
+          children: pages,
+        );
+
+        return Scaffold(
+          key: _scaffoldKey,
+          drawer: useRail
+              ? null
+              : _SpeakoraDrawer(
+                  selectedIndex: _selectedIndex,
+                  onSelectTab: (idx) {
+                    Navigator.of(context).pop();
+                    _selectTab(idx);
+                  },
+                  onSelectCategory: (cat) {
+                    Navigator.of(context).pop();
+                    _goToLibraryCategory(cat);
+                  },
+                  onCycleTheme: store.cycleThemeMode,
+                  themeMode: store.themeMode,
+                ),
+          body: useRail
+              ? Row(
+                  children: [
+                    SafeArea(
+                      right: false,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          border: Border(
+                            right: BorderSide(color: colors.outlineVariant),
+                          ),
+                        ),
+                        child: NavigationRail(
+                          backgroundColor: colors.surface,
+                          extended: extendedRail,
+                          selectedIndex: _selectedIndex,
+                          onDestinationSelected: _selectTab,
+                          leading: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 16, 12, 20),
+                            child: SpeakoraLogo(
+                              size: 36,
+                              showWordmark: extendedRail,
+                            ),
+                          ),
+                          trailing: Expanded(
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 18),
+                                child: Tooltip(
+                                  message: 'Switch theme',
+                                  child: IconButton.filledTonal(
+                                    onPressed: store.cycleThemeMode,
+                                    icon: Icon(
+                                      switch (store.themeMode) {
+                                        ThemeMode.light =>
+                                          Icons.light_mode_rounded,
+                                        ThemeMode.dark =>
+                                          Icons.dark_mode_rounded,
+                                        ThemeMode.system =>
+                                          Icons.brightness_auto_rounded,
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          destinations: _destinations
+                              .map(
+                                (d) => NavigationRailDestination(
+                                  icon: Icon(d.icon),
+                                  selectedIcon: Icon(d.selectedIcon),
+                                  label: Text(d.label),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: content),
+                  ],
+                )
+              : content,
+          bottomNavigationBar: useRail
+              ? null
+              : Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: colors.outlineVariant),
+                    ),
+                  ),
+                  child: NavigationBar(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: _selectTab,
+                    destinations: _destinations
+                        .map(
+                          (d) => NavigationDestination(
+                            icon: Icon(d.icon),
+                            selectedIcon: Icon(d.selectedIcon),
+                            label: d.label,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+        );
+      },
+    );
+  }
+}
+
+class _SpeakoraDrawer extends StatelessWidget {
+  const _SpeakoraDrawer({
+    required this.selectedIndex,
+    required this.onSelectTab,
+    required this.onSelectCategory,
+    required this.onCycleTheme,
+    required this.themeMode,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelectTab;
+  final ValueChanged<ResourceCategory?> onSelectCategory;
+  final VoidCallback onCycleTheme;
+  final ThemeMode themeMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final store = SpeakoraScope.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final themeLabel = switch (themeMode) {
+      ThemeMode.light => 'Light',
+      ThemeMode.dark => 'Dark',
+      ThemeMode.system => 'System',
+    };
+
+    return Drawer(
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF312E81),
+                    AppColors.indigo,
+                    Color(0xFF7C3AED),
+                  ],
+                ),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SpeakoraLogo(size: 38, invert: true),
+                  SizedBox(height: 10),
+                  Text(
+                    AppConstants.tagline,
+                    style: TextStyle(
+                      color: Color(0xFFECEBFF),
+                      fontSize: 12.5,
+                      height: 1.35,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                'NAVIGATION',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+            _DrawerNavTile(
+              icon: Icons.home_rounded,
               label: 'Home',
+              selected: selectedIndex == 0,
+              onTap: () => onSelectTab(0),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.auto_stories_outlined),
-              selectedIcon: Icon(Icons.auto_stories_rounded),
-              label: 'Library',
+            _DrawerNavTile(
+              icon: Icons.auto_stories_rounded,
+              label: 'Resource Library',
+              selected: selectedIndex == 1,
+              trailingText: '${store.allResources.length}',
+              onTap: () => onSelectTab(1),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.graphic_eq_outlined),
-              selectedIcon: Icon(Icons.graphic_eq_rounded),
-              label: 'Practice',
+            _DrawerNavTile(
+              icon: Icons.graphic_eq_rounded,
+              label: 'Practice Studio',
+              selected: selectedIndex == 2,
+              onTap: () => onSelectTab(2),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights_rounded),
-              label: 'Progress',
+            _DrawerNavTile(
+              icon: Icons.insights_rounded,
+              label: 'Progress & Settings',
+              selected: selectedIndex == 3,
+              onTap: () => onSelectTab(3),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Divider(),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                'LEARNING CATEGORIES',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+            ...ResourceCategory.values.map((category) {
+              final accent = category.accentColor;
+              final count = store.totalCountInCategory(category);
+              return ListTile(
+                dense: true,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: isDark ? 0.24 : 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    category.icon,
+                    size: 16,
+                    color: isDark
+                        ? Color.lerp(accent, Colors.white, 0.35)
+                        : accent,
+                  ),
+                ),
+                title: Text(
+                  category.label,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontSize: 13.5,
+                      ),
+                ),
+                trailing: Text(
+                  '$count',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                onTap: () => onSelectCategory(category),
+              );
+            }),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Divider(),
+            ),
+            ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              leading: Icon(
+                switch (themeMode) {
+                  ThemeMode.light => Icons.light_mode_rounded,
+                  ThemeMode.dark => Icons.dark_mode_rounded,
+                  ThemeMode.system => Icons.brightness_auto_rounded,
+                },
+                color: colors.primary,
+              ),
+              title: Text(
+                'Theme: $themeLabel',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              trailing: const Icon(Icons.swap_horiz_rounded, size: 18),
+              onTap: onCycleTheme,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DrawerNavTile extends StatelessWidget {
+  const _DrawerNavTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.trailingText,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? trailingText;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      selected: selected,
+      selectedTileColor: colors.primaryContainer.withValues(alpha: 0.65),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      leading: Icon(
+        icon,
+        color: selected ? colors.primary : colors.onSurfaceVariant,
+      ),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontSize: 14.5,
+          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          color: selected ? colors.primary : colors.onSurface,
+        ),
+      ),
+      trailing: trailingText == null
+          ? null
+          : Text(
+              trailingText!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+      onTap: onTap,
     );
   }
 }

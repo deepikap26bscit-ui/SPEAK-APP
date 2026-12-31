@@ -9,19 +9,38 @@ import '../widgets/resource_card.dart';
 import '../widgets/speakora_logo.dart';
 import '../widgets/waveform_painter.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.onOpenResource,
     required this.onSelectCategory,
     required this.onGoToPracticeTab,
+    required this.onNavigateTab,
+    required this.onSearchLibrary,
+    this.onOpenMenu,
     this.isActive = true,
   });
 
   final ValueChanged<PracticeResource> onOpenResource;
   final ValueChanged<ResourceCategory?> onSelectCategory;
   final ValueChanged<int> onGoToPracticeTab;
+  final ValueChanged<int> onNavigateTab;
+  final ValueChanged<String> onSearchLibrary;
+  final VoidCallback? onOpenMenu;
   final bool isActive;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   String _greeting() {
     final hour = DateTime.now().hour;
@@ -44,6 +63,11 @@ class HomeScreen extends StatelessWidget {
       ThemeMode.dark => 'Dark theme',
       ThemeMode.system => 'System theme',
     };
+  }
+
+  void _submitSearch([String? value]) {
+    final query = (value ?? _searchCtrl.text).trim();
+    widget.onSearchLibrary(query);
   }
 
   void _showBrandSheet(BuildContext context) {
@@ -74,15 +98,12 @@ class HomeScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Start Practicing'),
-                    ),
-                  ),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Start Practicing'),
+                ),
               ),
             ],
           ),
@@ -100,456 +121,725 @@ class HomeScreen extends StatelessWidget {
     final resume = store.continueResource;
 
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        children: [
-          // Brand header
-          Row(
-            children: [
-              GestureDetector(
-                onTap: () => _showBrandSheet(context),
-                child: const SpeakoraLogo(size: 38),
-              ),
-              const Spacer(),
-              Tooltip(
-                message: _themeLabel(store.themeMode),
-                child: IconButton.filledTonal(
-                  onPressed: store.cycleThemeMode,
-                  style: IconButton.styleFrom(
-                    backgroundColor: colors.surface,
-                    foregroundColor: colors.onSurface,
-                    side: BorderSide(color: colors.outlineVariant),
-                  ),
-                  icon: Icon(_themeIcon(store.themeMode), size: 20),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: 'About SPEAKORA',
-                child: IconButton.filledTonal(
-                  onPressed: () => _showBrandSheet(context),
-                  style: IconButton.styleFrom(
-                    backgroundColor: colors.surface,
-                    foregroundColor: colors.primary,
-                    side: BorderSide(color: colors.outlineVariant),
-                  ),
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 20),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final isWide = width >= 860;
+          final isCompact = width < 520;
+          final horizontalPad = width >= 600 ? 28.0 : 18.0;
+          final categoryColumns = width >= 540 ? 3 : 2;
+          final categorySpacing = 12.0;
+          final contentWidth =
+              width.clamp(0.0, 1120.0) - (horizontalPad * 2);
+          final categoryAspectRatio = _categoryCardAspectRatio(
+            contentWidth,
+            categoryColumns,
+            categorySpacing,
+          );
 
-          // Hero Card
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF312E81),
-                  AppColors.indigo,
-                  Color(0xFF7C3AED),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.indigo.withValues(alpha: isDark ? 0.25 : 0.28),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  14,
+                  horizontalPad,
+                  32,
                 ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -36,
-                  top: -36,
-                  child: Container(
-                    width: 150,
-                    height: 150,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: -28,
-                  bottom: -44,
-                  child: Container(
-                    width: 130,
-                    height: 130,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.coral.withValues(alpha: 0.22),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── Header with Navigation Menu Button ──
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                      if (widget.onOpenMenu != null) ...[
+                        Tooltip(
+                          message: 'Open navigation menu',
+                          child: IconButton.filledTonal(
+                            onPressed: widget.onOpenMenu,
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.surface,
+                              foregroundColor: colors.onSurface,
+                              side: BorderSide(color: colors.outlineVariant),
                             ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.graphic_eq_rounded,
-                                  color: Colors.white,
-                                  size: 14,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  _greeting().toUpperCase(),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.9,
-                                  ),
-                                ),
-                              ],
+                            icon: const Icon(Icons.menu_rounded, size: 22),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: GestureDetector(
+                            onTap: () => _showBrandSheet(context),
+                            child: SpeakoraLogo(
+                              size: isCompact ? 34 : 38,
                             ),
                           ),
-                          const Spacer(),
-                          ProgressRing(
-                            progress: store.dailyGoalProgress,
-                            size: 50,
-                            strokeWidth: 4.5,
-                            color: const Color(0xFFFFB4A1),
-                            trackColor: Colors.white.withValues(alpha: 0.18),
-                            child: Text(
-                              '${store.todaySessionCount}/${store.dailyGoal}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        AppConstants.appName,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.2,
-                          height: 1.05,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        AppConstants.tagline,
-                        style: TextStyle(
-                          color: Color(0xFFECEBFF),
-                          fontSize: 15,
-                          height: 1.4,
-                          fontWeight: FontWeight.w500,
+                      Tooltip(
+                        message: _themeLabel(store.themeMode),
+                        child: IconButton.filledTonal(
+                          onPressed: store.cycleThemeMode,
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.surface,
+                            foregroundColor: colors.onSurface,
+                            side: BorderSide(color: colors.outlineVariant),
+                          ),
+                          icon: Icon(_themeIcon(store.themeMode), size: 20),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          FilledButton.icon(
-                            onPressed: () => onOpenResource(resume),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: AppColors.indigo,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 12,
-                              ),
-                            ),
-                            icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                            label: Text(
-                              store.recentSessions.isEmpty
-                                  ? 'Start Practicing'
-                                  : 'Continue Practice',
-                            ),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: 'About SPEAKORA',
+                        child: IconButton.filledTonal(
+                          onPressed: () => _showBrandSheet(context),
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.surface,
+                            foregroundColor: colors.primary,
+                            side: BorderSide(color: colors.outlineVariant),
                           ),
-                          const Spacer(),
-                          AnimatedWaveform(
-                            active: isActive,
-                            barCount: 9,
-                            height: 30,
-                            barWidth: 3.5,
-                            spacing: 3,
-                            color: const Color(0xFFFFCFC2),
-                          ),
-                        ],
+                          icon: const Icon(Icons.info_outline_rounded, size: 20),
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
+                  const SizedBox(height: 18),
 
-          // Momentum strip
-          Row(
-            children: [
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.local_fire_department_rounded,
-                  color: AppColors.coral,
-                  value: '${store.streakDays}d',
-                  label: 'Streak',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.verified_rounded,
-                  color: AppColors.teal,
-                  value: '${store.masteredCount}',
-                  label: 'Mastered',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.bookmark_rounded,
-                  color: AppColors.amber,
-                  value: '${store.bookmarkCount}',
-                  label: 'Saved',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
+                  // ── Welcome Hero Banner ──
+                  _WelcomeHeroCard(
+                    greeting: _greeting(),
+                    isWide: width >= 620,
+                    isActive: widget.isActive,
+                    isDark: isDark,
+                    hasSessions: store.recentSessions.isNotEmpty,
+                    todayCount: store.todaySessionCount,
+                    dailyGoal: store.dailyGoal,
+                    dailyProgress: store.dailyGoalProgress,
+                    onStart: () => widget.onOpenResource(resume),
+                    onBrowseLibrary: () => widget.onSelectCategory(null),
+                  ),
+                  const SizedBox(height: 16),
 
-          // Quick Studio Modes
-          Row(
-            children: [
-              Text(
-                'Practice Modes',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => onSelectCategory(null),
-                child: const Text('All Resources'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickModeCard(
-                  icon: Icons.compare_arrows_rounded,
-                  title: 'Minimal Pairs',
-                  subtitle: 'Contrast sounds',
-                  color: AppColors.teal,
-                  onTap: () => onGoToPracticeTab(0),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _QuickModeCard(
-                  icon: Icons.quiz_rounded,
-                  title: 'Stress Quiz',
-                  subtitle: 'Beat accuracy',
-                  color: AppColors.amber,
-                  onTap: () => onGoToPracticeTab(1),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _QuickModeCard(
-                  icon: Icons.speed_rounded,
-                  title: 'Twisters',
-                  subtitle: 'Tempo pacer',
-                  color: AppColors.rose,
-                  onTap: () => onGoToPracticeTab(2),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
+                  // ── Quick Search Bar ──
+                  TextField(
+                    controller: _searchCtrl,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: _submitSearch,
+                    decoration: InputDecoration(
+                      hintText: 'Search sounds, IPA symbols, or words...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: IconButton.filledTonal(
+                          tooltip: 'Search library',
+                          onPressed: _submitSearch,
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.primaryContainer,
+                            foregroundColor: colors.onPrimaryContainer,
+                          ),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-          // Organized Tracks
-          Text(
-            'Organized Tracks',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Curated pathways grouped by sound skill.',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 132,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: ResourceCategory.values.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final category = ResourceCategory.values[index];
-                final done = store.completedCountInCategory(category);
-                final total = store.totalCountInCategory(category);
-                final accent = category.accentColor;
+                  // ── Quick Navigation Menu Strip ──
+                  _QuickNavMenu(
+                    onOpenLibrary: () => widget.onSelectCategory(null),
+                    onOpenPairs: () => widget.onGoToPracticeTab(0),
+                    onOpenQuiz: () => widget.onGoToPracticeTab(1),
+                    onOpenTwisters: () => widget.onGoToPracticeTab(2),
+                    onOpenSaved: () => widget.onGoToPracticeTab(3),
+                    onOpenProgress: () => widget.onNavigateTab(3),
+                  ),
+                  const SizedBox(height: 20),
 
-                return SizedBox(
-                  width: 162,
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onSelectCategory(category),
-                      borderRadius: BorderRadius.circular(22),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
+                  // ── Momentum Stats (2x2 on narrow phones, 4-across on wide) ──
+                  _ResponsiveStatsRow(
+                    compact: isCompact,
+                    streakDays: store.streakDays,
+                    masteredCount: store.masteredCount,
+                    bookmarkCount: store.bookmarkCount,
+                    todayCount: store.todaySessionCount,
+                    dailyGoal: store.dailyGoal,
+                  ),
+                  const SizedBox(height: 26),
+
+                  // ── Learning Categories Grid ──
+                  Row(
+                    children: [
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: accent.withValues(
-                                      alpha: isDark ? 0.24 : 0.12,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(
-                                    category.icon,
-                                    size: 19,
-                                    color: isDark
-                                        ? Color.lerp(accent, Colors.white, 0.35)
-                                        : accent,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '$done/$total',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: isDark
-                                        ? Color.lerp(accent, Colors.white, 0.35)
-                                        : accent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Spacer(),
                             Text(
-                              category.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontSize: 15,
-                                  ),
+                              'Learning Categories',
+                              style: Theme.of(context).textTheme.titleLarge,
                             ),
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(999),
-                              child: LinearProgressIndicator(
-                                value: total == 0 ? 0 : done / total,
-                                minHeight: 5,
-                                backgroundColor: accent.withValues(alpha: 0.15),
-                                valueColor: AlwaysStoppedAnimation<Color>(accent),
-                              ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Explore ${store.allResources.length} organized pronunciation guides by skill.',
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ],
                         ),
                       ),
+                      TextButton.icon(
+                        onPressed: () => widget.onSelectCategory(null),
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                        label: const Text('View All'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: categoryColumns,
+                      crossAxisSpacing: categorySpacing,
+                      mainAxisSpacing: categorySpacing,
+                      childAspectRatio: categoryAspectRatio,
                     ),
+                    itemCount: ResourceCategory.values.length,
+                    itemBuilder: (context, index) {
+                      final category = ResourceCategory.values[index];
+                      final done = store.completedCountInCategory(category);
+                      final total = store.totalCountInCategory(category);
+                      return _CategoryGridCard(
+                        category: category,
+                        completed: done,
+                        total: total,
+                        onTap: () => widget.onSelectCategory(category),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 24),
+                  const SizedBox(height: 26),
 
-          // Sound of the day
-          Row(
-            children: [
-              Text(
-                'Daily Focus',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  'TODAY',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
-                    color: colors.onSecondaryContainer,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ResourceCard(
-            resource: daily,
-            onTap: () => onOpenResource(daily),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            color: colors.surfaceContainerHighest.withValues(
-              alpha: isDark ? 0.55 : 0.72,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.lightbulb_rounded, color: AppColors.amber, size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
+                  // ── Daily Focus + Practice Modes (side-by-side on wide screens) ──
+                  if (isWide)
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Quick Coaching Tip',
-                          style: Theme.of(context).textTheme.labelLarge,
+                        Expanded(
+                          flex: 6,
+                          child: _DailyFocusSection(
+                            daily: daily,
+                            onOpenResource: widget.onOpenResource,
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          daily.mouthGuide.proTip,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontSize: 13.5,
-                              ),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          flex: 5,
+                          child: _QuickModesSection(
+                            onGoToPracticeTab: widget.onGoToPracticeTab,
+                            onSelectLibrary: () =>
+                                widget.onSelectCategory(null),
+                          ),
                         ),
                       ],
+                    )
+                  else ...[
+                    _DailyFocusSection(
+                      daily: daily,
+                      onOpenResource: widget.onOpenResource,
                     ),
-                  ),
+                    const SizedBox(height: 24),
+                    _QuickModesSection(
+                      onGoToPracticeTab: widget.onGoToPracticeTab,
+                      onSelectLibrary: () => widget.onSelectCategory(null),
+                    ),
+                  ],
                 ],
               ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  double _categoryCardAspectRatio(
+    double availableWidth,
+    int columns,
+    double spacing,
+  ) {
+    final cardWidth = (availableWidth - spacing * (columns - 1)) / columns;
+    // Keep card height consistent (~142px) across viewports to prevent clipping.
+    final ratio = cardWidth / 146.0;
+    return ratio.clamp(1.02, 1.95);
+  }
+}
+
+class _WelcomeHeroCard extends StatelessWidget {
+  const _WelcomeHeroCard({
+    required this.greeting,
+    required this.isWide,
+    required this.isActive,
+    required this.isDark,
+    required this.hasSessions,
+    required this.todayCount,
+    required this.dailyGoal,
+    required this.dailyProgress,
+    required this.onStart,
+    required this.onBrowseLibrary,
+  });
+
+  final String greeting;
+  final bool isWide;
+  final bool isActive;
+  final bool isDark;
+  final bool hasSessions;
+  final int todayCount;
+  final int dailyGoal;
+  final double dailyProgress;
+  final VoidCallback onStart;
+  final VoidCallback onBrowseLibrary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF312E81),
+            AppColors.indigo,
+            Color(0xFF7C3AED),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.indigo.withValues(alpha: isDark ? 0.24 : 0.26),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -40,
+            top: -40,
+            child: Container(
+              width: 170,
+              height: 170,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -32,
+            bottom: -48,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.coral.withValues(alpha: 0.22),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(isWide ? 28 : 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.waving_hand_rounded,
+                            color: Color(0xFFFFD3C4),
+                            size: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            greeting.toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.9,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    ProgressRing(
+                      progress: dailyProgress,
+                      size: 54,
+                      strokeWidth: 4.5,
+                      color: const Color(0xFFFFB4A1),
+                      trackColor: Colors.white.withValues(alpha: 0.2),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$todayCount/$dailyGoal',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1.0,
+                            ),
+                          ),
+                          const Text(
+                            'TODAY',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 7,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome to ${AppConstants.appName}!',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: isWide ? 31 : 25,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.4,
+                              height: 1.12,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            AppConstants.tagline,
+                            style: TextStyle(
+                              color: Color(0xFFF0EEFF),
+                              fontSize: 15,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Pick a category below or jump right into a guided speaking drill.',
+                            style: TextStyle(
+                              color: Color(0xFFD5D2FF),
+                              fontSize: 13.5,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isWide) ...[
+                      const SizedBox(width: 24),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                        ),
+                        child: AnimatedWaveform(
+                          active: isActive,
+                          barCount: 12,
+                          height: 44,
+                          barWidth: 4,
+                          spacing: 3.5,
+                          color: const Color(0xFFFFCFC2),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: onStart,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.indigo,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                      label: Text(
+                        hasSessions ? 'Continue Practice' : 'Start Learning',
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onBrowseLibrary,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      icon: const Icon(Icons.auto_stories_rounded, size: 18),
+                      label: const Text(
+                        'Explore Library',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (!isWide)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: AnimatedWaveform(
+                          active: isActive,
+                          barCount: 7,
+                          height: 24,
+                          barWidth: 3,
+                          spacing: 2.5,
+                          color: const Color(0xFFFFCFC2),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _QuickNavMenu extends StatelessWidget {
+  const _QuickNavMenu({
+    required this.onOpenLibrary,
+    required this.onOpenPairs,
+    required this.onOpenQuiz,
+    required this.onOpenTwisters,
+    required this.onOpenSaved,
+    required this.onOpenProgress,
+  });
+
+  final VoidCallback onOpenLibrary;
+  final VoidCallback onOpenPairs;
+  final VoidCallback onOpenQuiz;
+  final VoidCallback onOpenTwisters;
+  final VoidCallback onOpenSaved;
+  final VoidCallback onOpenProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <({
+      IconData icon,
+      String label,
+      Color color,
+      VoidCallback onTap,
+    })>[
+      (
+        icon: Icons.auto_stories_rounded,
+        label: 'Library',
+        color: AppColors.indigo,
+        onTap: onOpenLibrary,
+      ),
+      (
+        icon: Icons.compare_arrows_rounded,
+        label: 'Minimal Pairs',
+        color: AppColors.teal,
+        onTap: onOpenPairs,
+      ),
+      (
+        icon: Icons.quiz_rounded,
+        label: 'Stress Quiz',
+        color: AppColors.amber,
+        onTap: onOpenQuiz,
+      ),
+      (
+        icon: Icons.speed_rounded,
+        label: 'Twisters',
+        color: AppColors.rose,
+        onTap: onOpenTwisters,
+      ),
+      (
+        icon: Icons.bookmark_rounded,
+        label: 'Saved',
+        color: AppColors.coral,
+        onTap: onOpenSaved,
+      ),
+      (
+        icon: Icons.insights_rounded,
+        label: 'Progress',
+        color: AppColors.sky,
+        onTap: onOpenProgress,
+      ),
+    ];
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final iconColor = isDark
+              ? Color.lerp(item.color, Colors.white, 0.32)!
+              : item.color;
+          return Material(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(999),
+            child: InkWell(
+              onTap: item.onTap,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(item.icon, size: 17, color: iconColor),
+                    const SizedBox(width: 7),
+                    Text(
+                      item.label,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontSize: 13,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ResponsiveStatsRow extends StatelessWidget {
+  const _ResponsiveStatsRow({
+    required this.compact,
+    required this.streakDays,
+    required this.masteredCount,
+    required this.bookmarkCount,
+    required this.todayCount,
+    required this.dailyGoal,
+  });
+
+  final bool compact;
+  final int streakDays;
+  final int masteredCount;
+  final int bookmarkCount;
+  final int todayCount;
+  final int dailyGoal;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = <Widget>[
+      _StatTile(
+        icon: Icons.local_fire_department_rounded,
+        color: AppColors.coral,
+        value: '${streakDays}d',
+        label: 'Streak',
+      ),
+      _StatTile(
+        icon: Icons.verified_rounded,
+        color: AppColors.teal,
+        value: '$masteredCount',
+        label: 'Mastered',
+      ),
+      _StatTile(
+        icon: Icons.bookmark_rounded,
+        color: AppColors.amber,
+        value: '$bookmarkCount',
+        label: 'Saved',
+      ),
+      _StatTile(
+        icon: Icons.flag_rounded,
+        color: AppColors.indigo,
+        value: '$todayCount/$dailyGoal',
+        label: 'Daily Goal',
+      ),
+    ];
+
+    if (compact) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: tiles[0]),
+              const SizedBox(width: 10),
+              Expanded(child: tiles[1]),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: tiles[2]),
+              const SizedBox(width: 10),
+              Expanded(child: tiles[3]),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: tiles[0]),
+        const SizedBox(width: 10),
+        Expanded(child: tiles[1]),
+        const SizedBox(width: 10),
+        Expanded(child: tiles[2]),
+        const SizedBox(width: 10),
+        Expanded(child: tiles[3]),
+      ],
     );
   }
 }
@@ -572,32 +862,43 @@ class _StatTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Column(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
           children: [
             Container(
-              width: 34,
-              height: 34,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: isDark ? 0.22 : 0.12),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 icon,
-                size: 18,
-                color: isDark ? Color.lerp(color, Colors.white, 0.32) : color,
+                size: 19,
+                color: isDark ? Color.lerp(color, Colors.white, 0.34) : color,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                   ),
-            ),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall,
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -606,8 +907,270 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-class _QuickModeCard extends StatelessWidget {
-  const _QuickModeCard({
+class _CategoryGridCard extends StatelessWidget {
+  const _CategoryGridCard({
+    required this.category,
+    required this.completed,
+    required this.total,
+    required this.onTap,
+  });
+
+  final ResourceCategory category;
+  final int completed;
+  final int total;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = category.accentColor;
+    final fg = isDark ? Color.lerp(accent, Colors.white, 0.35)! : accent;
+    final ratio = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.24 : 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(category.icon, size: 20, color: fg),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.2 : 0.09),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '$total ${total == 1 ? 'guide' : 'guides'}',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                category.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: 15,
+                    ),
+              ),
+              const SizedBox(height: 2),
+              Expanded(
+                child: Text(
+                  category.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 11.5,
+                        height: 1.25,
+                      ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 5,
+                        backgroundColor: accent.withValues(alpha: 0.14),
+                        valueColor: AlwaysStoppedAnimation<Color>(accent),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$completed/$total',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DailyFocusSection extends StatelessWidget {
+  const _DailyFocusSection({
+    required this.daily,
+    required this.onOpenResource,
+  });
+
+  final PracticeResource daily;
+  final ValueChanged<PracticeResource> onOpenResource;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Daily Focus',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colors.secondaryContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'TODAY',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                  color: colors.onSecondaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ResourceCard(
+          resource: daily,
+          onTap: () => onOpenResource(daily),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          color: colors.surfaceContainerHighest.withValues(
+            alpha: isDark ? 0.55 : 0.72,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.lightbulb_rounded,
+                  color: AppColors.amber,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Quick Coaching Tip',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        daily.mouthGuide.proTip,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontSize: 13.5,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickModesSection extends StatelessWidget {
+  const _QuickModesSection({
+    required this.onGoToPracticeTab,
+    required this.onSelectLibrary,
+  });
+
+  final ValueChanged<int> onGoToPracticeTab;
+  final VoidCallback onSelectLibrary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Practice Modes',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: onSelectLibrary,
+              child: const Text('All'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _QuickModeRow(
+          icon: Icons.compare_arrows_rounded,
+          title: 'Minimal Pairs',
+          subtitle: 'Contrast easily confused sounds side-by-side',
+          color: AppColors.teal,
+          onTap: () => onGoToPracticeTab(0),
+        ),
+        const SizedBox(height: 10),
+        _QuickModeRow(
+          icon: Icons.quiz_rounded,
+          title: 'Stress Quiz',
+          subtitle: 'Tap the stressed syllable and track your best score',
+          color: AppColors.amber,
+          onTap: () => onGoToPracticeTab(1),
+        ),
+        const SizedBox(height: 10),
+        _QuickModeRow(
+          icon: Icons.speed_rounded,
+          title: 'Tongue Twisters',
+          subtitle: 'Guided visual pacer from Slow 0.7× to Brisk 1.3×',
+          color: AppColors.rose,
+          onTap: () => onGoToPracticeTab(2),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickModeRow extends StatelessWidget {
+  const _QuickModeRow({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -624,45 +1187,53 @@ class _QuickModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = isDark ? Color.lerp(color, Colors.white, 0.34)! : color;
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-          child: Column(
+          padding: const EdgeInsets.all(14),
+          child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: isDark ? 0.24 : 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: isDark ? Color.lerp(color, Colors.white, 0.32) : color,
+                child: Icon(icon, size: 22, color: fg),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontSize: 15,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                          ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 9),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontSize: 12.5,
-                    ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
-                    ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ],
           ),

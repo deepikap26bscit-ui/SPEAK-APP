@@ -23,11 +23,15 @@ class LibraryScreen extends StatefulWidget {
     required this.onOpenResource,
     this.initialCategory,
     this.categoryRevision = 0,
+    this.initialSearchQuery = '',
+    this.searchRevision = 0,
   });
 
   final ValueChanged<PracticeResource> onOpenResource;
   final ResourceCategory? initialCategory;
   final int categoryRevision;
+  final String initialSearchQuery;
+  final int searchRevision;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -44,6 +48,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategory;
+    if (widget.initialSearchQuery.isNotEmpty) {
+      _searchCtrl.text = widget.initialSearchQuery;
+    }
   }
 
   @override
@@ -52,6 +59,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (widget.categoryRevision != oldWidget.categoryRevision) {
       setState(() {
         _selectedCategory = widget.initialCategory;
+        _savedOnly = false;
+      });
+    }
+    if (widget.searchRevision != oldWidget.searchRevision) {
+      setState(() {
+        _searchCtrl.text = widget.initialSearchQuery;
+        _selectedCategory = null;
+        _selectedLevel = null;
         _savedOnly = false;
       });
     }
