@@ -47,6 +47,43 @@ class PracticeSessionLog {
       );
 }
 
+class QuizScoreLog {
+  const QuizScoreLog({
+    required this.id,
+    required this.title,
+    required this.correct,
+    required this.total,
+    required this.percent,
+    required this.completedAt,
+  });
+
+  final String id;
+  final String title;
+  final int correct;
+  final int total;
+  final int percent;
+  final DateTime completedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'title': title,
+        'correct': correct,
+        'total': total,
+        'percent': percent,
+        'completedAt': completedAt.toIso8601String(),
+      };
+
+  factory QuizScoreLog.fromJson(Map<String, dynamic> json) => QuizScoreLog(
+        id: (json['id'] as String?) ?? '',
+        title: (json['title'] as String?) ?? 'Quiz',
+        correct: (json['correct'] as int?) ?? 0,
+        total: (json['total'] as int?) ?? 1,
+        percent: (json['percent'] as int?) ?? 0,
+        completedAt: DateTime.tryParse((json['completedAt'] as String?) ?? '') ??
+            DateTime.now(),
+      );
+}
+
 class StressQuizQuestion {
   const StressQuizQuestion({
     required this.word,

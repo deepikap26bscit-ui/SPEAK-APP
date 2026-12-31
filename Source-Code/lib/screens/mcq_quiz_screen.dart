@@ -101,6 +101,7 @@ class _McqQuizScreenState extends State<McqQuizScreen> {
         SpeakoraScope.of(context).recordMcqResult(
           correct: _score,
           total: _questions.length,
+          label: '${_topic.label} Quiz',
         );
       }
     } else {

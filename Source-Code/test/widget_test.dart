@@ -19,6 +19,7 @@ import 'package:speakora/screens/favourites_screen.dart';
 import 'package:speakora/screens/grammar_screen.dart';
 import 'package:speakora/screens/listening_practice_screen.dart';
 import 'package:speakora/screens/mcq_quiz_screen.dart';
+import 'package:speakora/screens/progress_screen.dart';
 import 'package:speakora/screens/search_screen.dart';
 import 'package:speakora/screens/speaking_practice_screen.dart';
 
@@ -715,5 +716,41 @@ void main() {
     await tester.pump();
     expect(store.totalFavouritesCount, 2);
     expect(store.isDailySentenceBookmarked('ds_01'), isFalse);
+  });
+
+  testWidgets('Progress page updates automatically after activities and quizzes',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = _signedInStore();
+    await tester.pumpWidget(
+      SpeakoraScope(
+        store: store,
+        child: MaterialApp(
+          home: ProgressScreen(onOpenResource: (_) {}),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Completed Lessons'), findsOneWidget);
+    expect(find.text('Quiz Scores'), findsOneWidget);
+    expect(find.text('0/163 done'), findsOneWidget);
+    expect(store.recentQuizScores, isEmpty);
+
+    // Complete several activities & quizzes
+    store.markLetterLearned('A');
+    store.markVocabLearned('vocab_grateful');
+    store.markGrammarCompleted('gram_be_verb');
+    store.recordMcqResult(correct: 7, total: 8, label: 'Vocabulary Quiz');
+    await tester.pump();
+
+    expect(store.completedLearningUnits, 3);
+    expect(find.text('3/163 done'), findsOneWidget);
+    expect(find.text('88%'), findsOneWidget);
+    expect(find.text('Vocabulary Quiz'), findsOneWidget);
+    expect(find.text('7/8 · 88%'), findsOneWidget);
   });
 }

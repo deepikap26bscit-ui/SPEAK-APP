@@ -27,6 +27,7 @@ class SpeakoraStore extends ChangeNotifier {
       <String, ConfidenceLevel>{};
   final Map<String, String> _notesByResource = <String, String>{};
   final List<PracticeSessionLog> _sessions = <PracticeSessionLog>[];
+  final List<QuizScoreLog> _quizHistory = <QuizScoreLog>[];
   final List<PracticeResource> _customResources = <PracticeResource>[];
   final Set<String> _learnedLetters = <String>{};
   final Set<String> _learnedVocabIds = <String>{};
@@ -371,6 +372,25 @@ class SpeakoraStore extends ChangeNotifier {
   List<PracticeSessionLog> get recentSessions =>
       List<PracticeSessionLog>.unmodifiable(_sessions);
 
+  List<QuizScoreLog> get recentQuizScores =>
+      List<QuizScoreLog>.unmodifiable(_quizHistory);
+
+  static const int totalLearningUnits = 26 + 20 + 20 + 31 + 15 + 15 + 12 + 20 + 4;
+
+  int get completedLearningUnits =>
+      learnedLettersCount +
+      learnedVocabCount +
+      learnedPronunciationCount +
+      learnedDailyWordCount +
+      completedListeningCount +
+      practicedSpeakingCount +
+      completedGrammarCount +
+      learnedDailySentenceCount +
+      completedActivityCount;
+
+  double get overallCompletionProgress =>
+      (completedLearningUnits / totalLearningUnits).clamp(0.0, 1.0);
+
   int get bookmarkCount =>
       allResources.where((r) => _bookmarkedIds.contains(r.id)).length;
 
@@ -388,6 +408,7 @@ class SpeakoraStore extends ChangeNotifier {
 
   int get totalXp =>
       (totalWordsPracticed * AppConstants.xpPerWord) +
+      (completedLearningUnits * AppConstants.xpPerWord) +
       (_sessions.length * AppConstants.xpPerSession) +
       (_quizTotalCorrect * AppConstants.xpPerQuizCorrect);
 
@@ -537,6 +558,17 @@ class SpeakoraStore extends ChangeNotifier {
             rawSessions
                 .whereType<Map<String, dynamic>>()
                 .map(PracticeSessionLog.fromJson),
+          );
+      }
+
+      final rawQuizHistory = data['quizHistory'] as List<dynamic>?;
+      if (rawQuizHistory != null) {
+        _quizHistory
+          ..clear()
+          ..addAll(
+            rawQuizHistory
+                .whereType<Map<String, dynamic>>()
+                .map(QuizScoreLog.fromJson),
           );
       }
 
@@ -694,6 +726,7 @@ class SpeakoraStore extends ChangeNotifier {
       ),
       'notesByResource': _notesByResource,
       'sessions': _sessions.take(100).map((s) => s.toJson()).toList(),
+      'quizHistory': _quizHistory.take(40).map((q) => q.toJson()).toList(),
       'customResources': _customResources.map((r) => r.toJson()).toList(),
       'learnedLetters': _learnedLetters.toList()..sort(),
       'learnedVocabIds': _learnedVocabIds.toList(),
@@ -889,17 +922,45 @@ class SpeakoraStore extends ChangeNotifier {
     if (score > _quizBestScore) {
       _quizBestScore = score;
     }
+    const total = 6;
+    final percent = ((score / total) * 100).round();
+    _quizHistory.insert(
+      0,
+      QuizScoreLog(
+        id: 'quiz_${DateTime.now().millisecondsSinceEpoch}',
+        title: 'Syllable Stress Quiz',
+        correct: score,
+        total: total,
+        percent: percent,
+        completedAt: DateTime.now(),
+      ),
+    );
     notifyListeners();
     _persist();
   }
 
-  void recordMcqResult({required int correct, required int total}) {
+  void recordMcqResult({
+    required int correct,
+    required int total,
+    String label = 'Vocab & Pronunciation Quiz',
+  }) {
     _mcqAttempts++;
     _quizTotalCorrect += correct;
     final percent = total <= 0 ? 0 : ((correct / total) * 100).round();
     if (percent > _mcqBestPercent) {
       _mcqBestPercent = percent;
     }
+    _quizHistory.insert(
+      0,
+      QuizScoreLog(
+        id: 'mcq_${DateTime.now().millisecondsSinceEpoch}',
+        title: label,
+        correct: correct,
+        total: total,
+        percent: percent,
+        completedAt: DateTime.now(),
+      ),
+    );
     notifyListeners();
     _persist();
   }
